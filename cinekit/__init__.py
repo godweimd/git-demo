@@ -28,7 +28,7 @@ from .easing import (
     lerp_color,
     smoothstep,
 )
-from .fonts import get_font, resolve_font_path, verify_glyphs
+from .fonts import TextCapture, capture_drawn_text, get_font, resolve_font_path, verify_glyphs
 from .mascot import (
     MOODS as MASCOT_MOODS,
     SIGMA_BLUE,
@@ -70,6 +70,7 @@ from .qa import (
     audit_preview_dir,
     audit_video_file,
     build_review_packet,
+    check_drawn_glyphs,
     check_frame_quality,
     check_motion_liveness,
     check_subtitle_readability,
@@ -120,7 +121,7 @@ __all__ = [
     "make_cinematic_bg", "draw_ambient_particles", "composite_glow", "draw_glass_card", "draw_text_shadow", "draw_badge",
     "active_subtitle", "draw_cinema_chrome", "apply_dip_veil",
     "clamp", "lerp", "lerp_color", "smoothstep", "ease_out_cubic", "ease_in_out_cubic", "ease_out_quint", "ease_out_back",
-    "get_font", "resolve_font_path", "verify_glyphs",
+    "get_font", "resolve_font_path", "verify_glyphs", "TextCapture", "capture_drawn_text",
     "MASCOT_MOODS", "SIGMA_BLUE", "SIGMA_GOLD", "SIGMA_CORAL", "SIGMA_MINT", "SIGMA_VIOLET",
     "draw_sigma_creature", "draw_speech_bubble", "speech_level_at",
     "draw_fraction", "draw_radical_sign", "draw_overbar_symbol", "draw_chi2_symbol", "draw_rich_text", "measure_rich_text", "draw_badge_rich",
@@ -134,7 +135,7 @@ __all__ = [
     "shot_hero_title", "shot_kpi_metrics", "shot_split_compare", "shot_figure_spotlight",
     "shot_step_pipeline", "shot_formula_explainer", "shot_quote_takeaway", "shot_portrait_math_split", "shot_minimal_thesis",
     "DEFAULT_RUBRIC", "AuditIssue", "HardAuditReport", "RubricDimension", "ReviewDecision",
-    "check_text_glyphs", "check_subtitle_readability", "check_frame_quality", "audit_preview_dir",
+    "check_text_glyphs", "check_drawn_glyphs", "check_subtitle_readability", "check_frame_quality", "audit_preview_dir",
     "check_motion_liveness", "audit_audio_track", "audit_video_file", "run_hard_audit",
     "build_review_packet", "parse_and_evaluate_review",
     "generate_voiceover", "master_voice_file", "probe_duration",

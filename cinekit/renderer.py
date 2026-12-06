@@ -20,6 +20,8 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
 
 from PIL import Image
 
+from .fonts import _restore_active_capture_tags, _set_active_capture_tag
+
 MANIFEST_NAME = "render_manifest.json"
 _MANIFEST_VERSION = 1
 _SKIP_DIRS = {"__pycache__", "work", ".git"}
@@ -208,7 +210,11 @@ def render_previews(
     t0 = time.time()
 
     for name, ts in beats:
-        img = render_fn(float(ts), ctx)
+        prev_tags = _set_active_capture_tag(f"{name}@{float(ts):.1f}s")
+        try:
+            img = render_fn(float(ts), ctx)
+        finally:
+            _restore_active_capture_tags(prev_tags)
         if img.mode != "RGB":
             img = img.convert("RGB")
         img.save(out_dir / f"{name}.jpg", quality=92)

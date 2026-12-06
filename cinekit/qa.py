@@ -21,7 +21,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
 import numpy as np
 from PIL import Image
 
-from .fonts import verify_glyphs
+from .fonts import TextCapture, capture_drawn_text, verify_glyphs
 
 
 # ---------------------------------------------------------------------------
@@ -197,6 +197,50 @@ def check_text_glyphs(
                 )
             )
     return issues
+
+
+def _format_font_key(path: str, index: int) -> str:
+    name = Path(path).name if not path.startswith("<") else path
+    return f"{name}#{index}" if index else name
+
+
+def check_drawn_glyphs(capture: TextCapture) -> Tuple[List[AuditIssue], Dict[str, Any]]:
+    """
+    Glyph gate over text that was *actually painted* (see `capture_drawn_text`), checked against the
+    exact font each string was drawn with. Catches tofu in strings missing from hand-written text lists
+    and characters drawn with a font that lacks them (e.g. CJK in a Latin math font).
+    """
+    issues: List[AuditIssue] = []
+    for (path, index), missing in sorted(capture.find_missing().items()):
+        font_name = _format_font_key(path, index)
+        firsts = capture.chars[(path, index)]
+        examples = []
+        for ch in missing[:5]:
+            tag, sample = firsts.get(ch, (None, ""))
+            clean_sample = " ".join(sample.split())[:24]
+            examples.append(f"{ch!r}@{tag or '?'}「{clean_sample}」")
+        issues.append(
+            AuditIssue(
+                gate="drawn_glyph_coverage",
+                severity="fail",
+                location=f"font:{font_name}",
+                message=(
+                    f"画面实际绘制的文字中有 {len(missing)} 个字符在字体 {font_name} 里缺字形（会显示为豆腐块）: "
+                    f"{''.join(missing[:20])}；首次出现: {'; '.join(examples)}"
+                ),
+                metric={
+                    "missing_count": len(missing),
+                    "missing_chars": missing[:30],
+                    "first_seen": {ch: firsts.get(ch, (None, ""))[0] for ch in missing[:30]},
+                },
+            )
+        )
+    metrics = {
+        "fonts_used": sorted(_format_font_key(p, idx) for p, idx in capture.chars),
+        "unique_strings": len(capture.strings),
+        "unique_chars": len({ch for chars in capture.chars.values() for ch in chars}),
+    }
+    return issues, metrics
 
 
 def check_subtitle_readability(
@@ -416,11 +460,13 @@ def check_motion_liveness(
     sample_interval: float = 0.5,
     max_freeze_sec: float = 3.0,
     diff_threshold: float = 0.28,
+    text_capture: Optional[TextCapture] = None,
 ) -> Tuple[List[AuditIssue], Dict[str, Any]]:
     """
     Anti-slideshow liveness gate: samples frames across the timeline and flags frozen segments
     where consecutive downsampled frames differ by less than `diff_threshold` (0..255 MAD)
-    for longer than `max_freeze_sec`.
+    for longer than `max_freeze_sec`. If `text_capture` is given, each sample is tagged with its
+    timestamp so drawn-glyph issues can report where a character first appears.
     """
     ctx = context or {}
     step = max(0.2, float(sample_interval))
@@ -435,6 +481,8 @@ def check_motion_liveness(
     mads: List[float] = []
 
     for cur_t in ts:
+        if text_capture is not None:
+            text_capture.tag = f"{float(cur_t):.1f}s"
         im = render_fn(float(cur_t), ctx).convert("RGB").resize((320, 180), Image.Resampling.BILINEAR)
         arr = np.asarray(im, dtype=np.float32)
         if prev_arr is not None:
@@ -688,8 +736,14 @@ def run_hard_audit(
     has_subtitle: bool = True,
     expected_size: Optional[Tuple[int, int]] = None,
     expected_fps: Optional[float] = None,
+    capture_glyphs: bool = True,
 ) -> HardAuditReport:
-    """Unified entry point running all applicable deterministic QA gates in one call."""
+    """
+    Unified entry point running all applicable deterministic QA gates in one call.
+    `texts`: optional hand-listed strings checked against the default font roles.
+    `capture_glyphs`: when `render_fn` is given, also record every string actually drawn during the
+    timeline liveness sweep (every 0.5 s) and verify it against the exact font used.
+    """
     report = HardAuditReport(stage=stage)
 
     if texts:
@@ -704,7 +758,14 @@ def run_hard_audit(
         report.extend(audit_preview_dir(preview_dir, has_subtitle=has_subtitle))
 
     if render_fn is not None and duration is not None and duration > 0.5:
-        m_issues, m_metrics = check_motion_liveness(render_fn, duration=duration, context=context)
+        if capture_glyphs:
+            with capture_drawn_text() as cap:
+                m_issues, m_metrics = check_motion_liveness(render_fn, duration=duration, context=context, text_capture=cap)
+            g_issues, g_metrics = check_drawn_glyphs(cap)
+            report.issues.extend(g_issues)
+            report.metrics["drawn_text"] = g_metrics
+        else:
+            m_issues, m_metrics = check_motion_liveness(render_fn, duration=duration, context=context)
         report.issues.extend(m_issues)
         report.metrics["motion_liveness"] = m_metrics
 
