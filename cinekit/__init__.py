@@ -77,7 +77,7 @@ from .qa import (
     parse_and_evaluate_review,
     run_hard_audit,
 )
-from .renderer import render_previews, render_video
+from .renderer import compute_render_fingerprint, render_previews, render_video
 from .shots import (
     SAFE_STAGE,
     SHOT_REGISTRY,
@@ -139,5 +139,5 @@ __all__ = [
     "build_review_packet", "parse_and_evaluate_review",
     "generate_voiceover", "master_voice_file", "probe_duration",
     "generate_bgm", "mix_soundtrack",
-    "render_previews", "render_video",
+    "render_previews", "render_video", "compute_render_fingerprint",
 ]

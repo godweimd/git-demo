@@ -33,7 +33,7 @@ pip install -e "cinekit[tts]"
 | `cinekit.chrome` | 电影级顶部细进度条、章节眉标、无黑框底部渐变电影字幕、场景暗幕转场 |
 | `cinekit.voice` | Edge-TTS 批量生成 + 播客/纪录片去 AI 味人声母带链（暖声 EQ / 去齿音 / 温和压限 / 微空间感）+ 精准时间轴清单 |
 | `cinekit.audio` | 物理建模毡槌立式钢琴 + 丝绒弦乐铺底 + 柔和转场钟音 + 自动平滑侧链闪避（Sidechain Ducking）+ EBU R128 响度母带 |
-| `cinekit.renderer` | **零 IPC 多核分片并行编码**、智能断点续传、秒级关键帧预览与接触表生成、无损拼接混音 |
+| `cinekit.renderer` | **零 IPC 多核分片并行编码**、带指纹校验的断点续传（`parts/render_manifest.json` 记录场景代码、`assets/`、context 与渲染参数；任何一项变了就丢弃旧分片重渲，额外依赖可用 `fingerprint_paths=` 传入）、秒级关键帧预览与接触表生成、无损拼接混音 |
 | `cinekit.shots` | **参数化镜头配方卡库**（标题/指标/双栏对比/论文图聚焦/步骤流/公式拆解/金句 + 3B1B 无框肖像/3D 粒子盒）+ **防 PPT 微动相机 `CameraRig`** + 声明式 `Shotbook` 编排器 |
 | `cinekit.mascot` | **数理统计专属讲课宠物 `Little Sigma (σ)`**：3B1B 哑光扁平矢量、8 种情绪、实时眼神追踪 `look_at`、音频 RMS 同步口型、方差压缩形变与极简气泡 |
 | `cinekit.qa` | **四级硬质检闸门**（零缺字/字幕语速/帧撞边与对比度/反静帧检测/FFprobe 音画与响度审计）+ **独立审片子 Agent 标杆对比盲审闭环** |

@@ -1,10 +1,14 @@
 """
 Zero-IPC multi-process sharded video renderer & rapid keyframe preview generator.
 - Splits timeline into balanced shards; each worker pipes raw RGB24 straight to its own FFmpeg H.264 process.
-- Smart resume: automatically verifies and reuses intact completed shards by exact packet count.
+- Smart resume: reuses intact completed shards only when the render fingerprint (frame-function source,
+  context, render settings, library versions) matches `render_manifest.json`, then verifies exact packet count.
 - Losslessly concatenates shards (`-c:v copy`) and muxes stereo AAC audio with `+faststart`.
 """
+import hashlib
 import importlib
+import importlib.util
+import json
 import math
 import os
 import subprocess
@@ -15,6 +19,103 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple, Union
 
 from PIL import Image
+
+MANIFEST_NAME = "render_manifest.json"
+_MANIFEST_VERSION = 1
+_SKIP_DIRS = {"__pycache__", "work", ".git"}
+
+
+def _hash_file(h: "hashlib._Hash", path: Path, label: str) -> None:
+    h.update(label.encode("utf-8") + b"\0")
+    data = path.read_bytes()
+    if path.suffix.lower() in {".py", ".json", ".txt", ".md", ".toml"}:
+        # Normalize line endings so a git checkout (autocrlf) does not invalidate finished shards.
+        data = data.replace(b"\r\n", b"\n")
+    h.update(hashlib.sha256(data).digest())
+
+
+def _hash_paths(paths: Sequence[Path]) -> str:
+    """Stable digest over files; directories are walked recursively (skipping caches and work dirs)."""
+    h = hashlib.sha256()
+    seen = set()
+    for root in paths:
+        root = Path(root).resolve()
+        if root.is_file():
+            files = [root]
+        elif root.is_dir():
+            files = sorted(
+                p for p in root.rglob("*")
+                if p.is_file() and not (_SKIP_DIRS & set(p.relative_to(root).parts[:-1]))
+            )
+        else:
+            h.update(f"missing:{root.as_posix()}".encode("utf-8"))
+            continue
+        for f in files:
+            if f in seen:
+                continue
+            seen.add(f)
+            _hash_file(h, f, f.name if root.is_file() else f.relative_to(root).as_posix())
+    return h.hexdigest()
+
+
+def _module_file(fn_or_spec: Union[Callable, str]) -> Optional[Path]:
+    mod_name = fn_or_spec.__module__ if callable(fn_or_spec) else str(fn_or_spec).split(":", 1)[0]
+    mod = sys.modules.get(mod_name)
+    if mod is not None and getattr(mod, "__file__", None):
+        return Path(mod.__file__).resolve()
+    try:
+        spec = importlib.util.find_spec(mod_name)
+    except (ImportError, ValueError):
+        spec = None
+    if spec is not None and spec.origin and spec.origin not in ("built-in", "frozen"):
+        return Path(spec.origin).resolve()
+    return None
+
+
+def compute_render_fingerprint(
+    render_fn: Union[Callable, str],
+    context: Optional[Dict[str, Any]],
+    settings: Dict[str, Any],
+    fingerprint_paths: Sequence[Union[str, Path]] = (),
+) -> Dict[str, Any]:
+    """
+    Fingerprint everything that determines the pixels of rendered shards:
+    - `*.py` files next to the frame function's module, plus its `assets/` folder if present
+    - the whole `cinekit` package source
+    - any extra `fingerprint_paths` (files or folders, e.g. shared assets or voice WAVs)
+    - the JSON-serialized `context`, render `settings`, and numpy/Pillow versions
+    """
+    import numpy
+    import PIL
+
+    fn_spec = render_fn if isinstance(render_fn, str) else f"{render_fn.__module__}:{render_fn.__qualname__}"
+    mod_file = _module_file(render_fn)
+    code_paths: List[Path] = [Path(__file__).resolve().parent]
+    if mod_file is not None:
+        code_paths += sorted(mod_file.parent.glob("*.py"))
+        if (mod_file.parent / "assets").is_dir():
+            code_paths.append(mod_file.parent / "assets")
+    else:
+        print(f"[cinekit] Warning: cannot locate source of {fn_spec!r}; resume fingerprint excludes episode code", flush=True)
+
+    ctx_json = json.dumps(context or {}, sort_keys=True, ensure_ascii=False, default=repr)
+    parts = {
+        "fn_spec": str(fn_spec).replace("__main__:", ""),
+        "code": _hash_paths(code_paths),
+        "extra": _hash_paths([Path(p) for p in fingerprint_paths]) if fingerprint_paths else "",
+        "context": hashlib.sha256(ctx_json.encode("utf-8")).hexdigest(),
+        "settings": settings,
+        "libs": {"numpy": numpy.__version__, "pillow": PIL.__version__},
+    }
+    digest = hashlib.sha256(json.dumps(parts, sort_keys=True).encode("utf-8")).hexdigest()
+    return {"version": _MANIFEST_VERSION, "fingerprint": digest, "components": parts}
+
+
+def _manifest_mismatch(old: Dict[str, Any], new: Dict[str, Any]) -> List[str]:
+    if old.get("version") != new["version"]:
+        return ["manifest version"]
+    oc, nc = old.get("components", {}), new["components"]
+    return [k for k in nc if oc.get(k) != nc[k]] or (["fingerprint"] if old.get("fingerprint") != new["fingerprint"] else [])
 
 
 def _resolve_callable(fn_or_spec: Union[Callable, str], search_dirs: Sequence[str]) -> Callable:
@@ -149,12 +250,16 @@ def render_video(
     resume: bool = True,
     cleanup_parts: bool = True,
     search_dirs: Optional[Sequence[Union[str, Path]]] = None,
+    fingerprint_paths: Sequence[Union[str, Path]] = (),
 ) -> Path:
     """
     Render a Full HD video across multiple processes with zero frame-IPC overhead and lossless concat.
     `render_fn` may be a top-level importable function or `'module_name:func_name'` string taking `(t, context)`.
     `audio_codec`: `"copy"` (default, keeps input AAC/MP3), `"mp3"` (VS Code preview-friendly 256k MP3),
     or `"aac"` (universal 256k AAC).
+    `resume`: reuse finished shards from an interrupted run, but only if `parts/render_manifest.json`
+    matches the current fingerprint (see `compute_render_fingerprint`); otherwise stale shards are discarded.
+    `fingerprint_paths`: extra files/folders whose changes must invalidate finished shards.
     """
     out_mp4 = Path(out_mp4)
     work_dir = Path(work_dir)
@@ -180,6 +285,37 @@ def render_video(
     else:
         fn_spec = render_fn
 
+    for d in s_dirs:
+        if d not in sys.path:
+            sys.path.insert(0, d)
+    manifest = compute_render_fingerprint(
+        render_fn,
+        context,
+        {"fps": fps, "width": width, "height": height, "crf": crf, "preset": preset,
+         "total_frames": total_frames, "n_shards": n_shards},
+        fingerprint_paths,
+    )
+    manifest_path = parts_dir / MANIFEST_NAME
+    old_parts = sorted(parts_dir.glob("part_*.mp4"))
+    if old_parts:
+        reason = ""
+        if not resume:
+            reason = "resume disabled"
+        elif not manifest_path.exists():
+            reason = "no render_manifest.json (legacy or foreign shards)"
+        else:
+            try:
+                changed = _manifest_mismatch(json.loads(manifest_path.read_text(encoding="utf-8")), manifest)
+            except (OSError, ValueError):
+                changed = ["unreadable manifest"]
+            if changed:
+                reason = "changed: " + ", ".join(changed)
+        if reason:
+            print(f"  [resume] Discarding {len(old_parts)} stale shard(s) ({reason})", flush=True)
+            for p in old_parts:
+                p.unlink()
+    manifest_path.write_text(json.dumps(manifest, indent=2, ensure_ascii=False), encoding="utf-8")
+
     base, rem = divmod(total_frames, n_shards)
     tasks = []
     cur = 0
@@ -203,7 +339,7 @@ def render_video(
         exp_cnt = ef - sf
         part_p = parts_dir / f"part_{idx:02d}.mp4"
         reused = False
-        if resume and part_p.exists() and part_p.stat().st_size > 2048:
+        if resume and part_p.exists() and part_p.stat().st_size > 0:
             try:
                 out = subprocess.check_output(
                     [
