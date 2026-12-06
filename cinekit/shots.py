@@ -394,7 +394,7 @@ def _build_figure_plate(
 
     mask_hi = Image.new("L", (cw * 2, ch * 2), 0)
     ImageDraw.Draw(mask_hi).rounded_rectangle([0, 0, cw * 2 - 1, ch * 2 - 1], radius=radius * 2, fill=255)
-    plate.putalpha(mask_hi.resize((cw, ch), Image.Resampling.LANCZOS))
+    plate.putalpha(mask_hi.reduce(2))
     return plate, (ix, iy, ix + nw, iy + nh)
 
 
@@ -1783,7 +1783,7 @@ def draw_wireframe_cube_3d(
             p0 = ((proj_v[a][0] - bx0) * 2.0, (proj_v[a][1] - by0) * 2.0)
             p1 = ((proj_v[b][0] - bx0) * 2.0, (proj_v[b][1] - by0) * 2.0)
             dh.line([p0, p1], fill=col, width=line_w * 2)
-        lo = hi.resize((cw, ch), Image.Resampling.LANCZOS)
+        lo = hi.reduce(ss) if ss > 1 else hi
         img.alpha_composite(lo, dest=(bx0, by0))
 
     _draw_aa_edges(back_edges, int(125 * alpha), 2)

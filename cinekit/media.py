@@ -196,7 +196,7 @@ def draw_portrait_card(
     # Rounded mask (2x anti-aliased corner rounding)
     mask_hi = Image.new("L", (cw * 2, ch * 2), 0)
     ImageDraw.Draw(mask_hi).rounded_rectangle([0, 0, cw * 2 - 1, ch * 2 - 1], radius=radius * 2, fill=int(255 * alpha))
-    mask = mask_hi.resize((cw, ch), Image.Resampling.LANCZOS)
+    mask = mask_hi.reduce(2)
     graded.putalpha(mask)
 
     # Outer soft drop shadow & subtle accent glow

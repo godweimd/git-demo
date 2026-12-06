@@ -123,8 +123,11 @@ def aa_overlay(
     hi = Image.new("RGBA", (w * scale, h * scale), (0, 0, 0, 0))
     d = ImageDraw.Draw(hi)
     painter(d, lambda px, py: ((px - x0) * scale, (py - y0) * scale), scale)
-    lo = hi.resize((w, h), Image.Resampling.LANCZOS)
-    canvas.alpha_composite(lo, (x0, y0))
+    lo = hi.reduce(scale) if scale > 1 else hi
+    if canvas.mode == "RGBA":
+        canvas.alpha_composite(lo, (x0, y0))
+    else:
+        canvas.paste(lo, (x0, y0), lo)
 
 
 @lru_cache(maxsize=4)
@@ -297,7 +300,10 @@ def paste_portrait(
         port.putalpha(a)
     x0 = int(round(cx - width / 2))
     y0 = int(round(cy - height / 2))
-    canvas.alpha_composite(port, dest=(x0, y0))
+    if canvas.mode == "RGBA":
+        canvas.alpha_composite(port, dest=(x0, y0))
+    else:
+        canvas.paste(port, (x0, y0), port)
     if ring_color is not None:
         def _paint_ring(d, m, s):
             p0 = m(cx - width * 0.45, cy - height * 0.45)
@@ -344,12 +350,16 @@ def render_scene_frame(
     scene_drawers[scene](draw, step, elapsed, t)
 
     cam = rig if rig is not None else CameraRig(preset="breathe", zoom_amount=0.018, pan_px=9.0, breath_hz=0.22)
+    # Convert opaque stage to RGB once before camera rig so Pillow skips RGBA<->RGBa premultiply conversions
+    # and the video renderer receives RGB directly (bit-exact with RGBA BICUBIC).
+    if image.mode != "RGB":
+        image = image.convert("RGB")
     image = apply_camera_rig(image, local_t=t, duration=context["duration"], rig=cam)
 
     # Pure-black locked HUD bands so chrome & subtitles stay rock-solid
     draw = ImageDraw.Draw(image)
-    draw.rectangle((0, 0, width, 86), fill=(*INK, 255))
-    draw.rectangle((0, 628, width, height), fill=(*INK, 255))
+    draw.rectangle((0, 0, width, 86), fill=INK)
+    draw.rectangle((0, 628, width, height), fill=INK)
 
     label(draw, (84, 44), brand, 22, WHITE, "serif_heavy")
     label(draw, (204, 46), episode_code, 18, accent, "math_bold")
@@ -378,7 +388,7 @@ def render_scene_frame(
     first_light = progress(t, 0.42)
     last_light = progress(context["duration"] - t, 0.65)
     if first_light * last_light < 1.0:
-        image = Image.blend(Image.new("RGBA", image.size, INK), image, first_light * last_light)
+        image = Image.blend(Image.new("RGB", image.size, INK), image, first_light * last_light)
     return image
 
 

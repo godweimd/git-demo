@@ -51,7 +51,13 @@ MOODS = (
 # ---------------------------------------------------------------------------
 
 
-@lru_cache(maxsize=32)
+@lru_cache(maxsize=256)
+def _resolve_wav_path(fpath: str) -> Optional[str]:
+    p = Path(fpath)
+    return str(p.resolve()) if p.exists() else None
+
+
+@lru_cache(maxsize=256)
 def _wav_rms_envelope(wav_path_str: str, hop_ms: int = 20) -> Tuple[np.ndarray, float]:
     with wave.open(wav_path_str, "rb") as wf:
         sr = wf.getframerate()
@@ -80,10 +86,12 @@ def speech_level_at(t: float, segments: Sequence[Dict], use_wav_rms: bool = True
         if s0 <= t <= s1:
             local = t - s0
             fpath = seg.get("file")
-            if use_wav_rms and fpath and Path(fpath).exists():
-                env, dt = _wav_rms_envelope(str(Path(fpath).resolve()))
-                idx = int(clamp(local / dt, 0, len(env) - 1))
-                return float(env[idx])
+            if use_wav_rms and fpath:
+                resolved = _resolve_wav_path(str(fpath))
+                if resolved is not None:
+                    env, dt = _wav_rms_envelope(resolved)
+                    idx = int(clamp(local / dt, 0, len(env) - 1))
+                    return float(env[idx])
             cad = 0.50 + 0.32 * math.sin(local * 14.5) + 0.18 * math.sin(local * 23.0 + 0.7)
             fade = clamp(min(local / 0.12, (s1 - t) / 0.12), 0.0, 1.0)
             return clamp(cad * fade, 0.0, 1.0)
@@ -149,6 +157,30 @@ def _blink_closure(t: float, seed_offset: float = 0.0) -> float:
     if cycle_idx % 3 == 1 and 3.44 <= u <= 3.58:
         return math.sin(math.pi * (u - 3.44) / 0.14) ** 1.4
     return 0.0
+
+
+def _erode5_binary(mask_u8: np.ndarray) -> np.ndarray:
+    """Bit-exact 5x5 binary morphological erosion (matches PIL MinFilter(5)) using separable bitwise AND."""
+    h = mask_u8[:, :-4].copy()
+    h &= mask_u8[:, 1:-3]
+    h &= mask_u8[:, 2:-2]
+    h &= mask_u8[:, 3:-1]
+    h &= mask_u8[:, 4:]
+    out = np.zeros_like(mask_u8)
+    v = h[:-4, :].copy()
+    v &= h[1:-3, :]
+    v &= h[2:-2, :]
+    v &= h[3:-1, :]
+    v &= h[4:, :]
+    out[2:-2, 2:-2] = v
+    return out
+
+
+def _composite_rgba(dst: Image.Image, src: Image.Image, dest: Tuple[int, int]) -> None:
+    if dst.mode == "RGBA":
+        dst.alpha_composite(src, dest=dest)
+    else:
+        dst.paste(src, dest, src)
 
 
 def _draw_four_point_spark(
@@ -305,14 +337,14 @@ def draw_sigma_creature(
     dm.polygon(_tapered_ribbon_polygon(spine, radii), fill=255)
 
     # Crisp anti-aliased silhouette edge (no muddy blur)
-    mask_arr = np.asarray(mask_img, dtype=np.float32) / 255.0
+    mask_u8 = np.asarray(mask_img)
 
     # 3) Pure 3Blue1Brown matte flat-vector fill (with ONLY an ultra-subtle inner counter hint + whisper rim)
-    body_rgba = np.zeros((hh, hw, 4), dtype=np.uint8)
+    body_rgba = np.empty((hh, hw, 4), dtype=np.uint8)
     body_rgba[:, :, 0] = color[0]
     body_rgba[:, :, 1] = color[1]
     body_rgba[:, :, 2] = color[2]
-    body_rgba[:, :, 3] = np.clip(mask_arr * 255.0, 0, 255).astype(np.uint8)
+    body_rgba[:, :, 3] = mask_u8
 
     # Ultra-subtle 1-step darker matte inner oval subtly echoing the counter (hollow interior) of mathematical σ
     canvas = Image.fromarray(body_rgba, mode="RGBA")
@@ -336,15 +368,11 @@ def draw_sigma_creature(
     dc.polygon(inner_pts, fill=inner_col)
 
     # Optional whisper-thin lighter top edge accent (stays flat & modern, never 3D glossy)
-    eroded = np.asarray(mask_img.filter(ImageFilter.MinFilter(size=5)), dtype=np.float32) / 255.0
-    rim_m = np.clip(mask_arr - eroded, 0.0, 1.0)
-    if rim_m.any():
-        rim_rgba = np.zeros((hh, hw, 4), dtype=np.uint8)
-        rim_rgba[:, :, 0] = min(255, color[0] + 42)
-        rim_rgba[:, :, 1] = min(255, color[1] + 42)
-        rim_rgba[:, :, 2] = min(255, color[2] + 42)
-        rim_rgba[:, :, 3] = np.clip(rim_m * 75.0, 0, 255).astype(np.uint8)
-        canvas.alpha_composite(Image.fromarray(rim_rgba, mode="RGBA"))
+    eroded = _erode5_binary(mask_u8)
+    rim_a = np.where(mask_u8 > eroded, np.uint8(75), np.uint8(0))
+    if rim_a.any():
+        rim_rgb = (min(255, color[0] + 42), min(255, color[1] + 42), min(255, color[2] + 42))
+        canvas.paste(rim_rgb, mask=Image.fromarray(rim_a, mode="L"))
 
     # 4) 3B1B-Proportioned Expressive Eyes + True Parallel Gaze Tracking + Seamless Flat Eyelids
     eye_y = cy - ry * 0.06
@@ -402,12 +430,21 @@ def draw_sigma_creature(
                 width=lw_h,
             )
     else:
-        eyes_layer = Image.new("RGBA", (hw, hh), (0, 0, 0, 0))
-        de = ImageDraw.Draw(eyes_layer)
-        open_mask = Image.new("L", (hw, hh), 0)
+        # Render eyes on a tight local bounding box (~25x fewer pixels than full canvas)
+        ebx0 = max(0, int(math.floor(min(e1_x - e1_rx, e2_x - e2_rx) - 10)))
+        eby0 = max(0, int(math.floor(eye_y - max(e1_ry, e2_ry) - 12)))
+        ebx1 = min(hw, int(math.ceil(max(e1_x + e1_rx, e2_x + e2_rx) + 10)))
+        eby1 = min(hh, int(math.ceil(eye_y + max(e1_ry, e2_ry) + 12)))
+        ew, eh = max(1, ebx1 - ebx0), max(1, eby1 - eby0)
 
-        for idx_e, (ex, erx, ery) in enumerate(((e1_x, e1_rx, e1_ry), (e2_x, e2_rx, e2_ry))):
-            de.ellipse([ex - erx, eye_y - ery, ex + erx, eye_y + ery], fill=(248, 250, 254, 255))
+        eyes_layer = Image.new("RGBA", (ew, eh), (0, 0, 0, 0))
+        de = ImageDraw.Draw(eyes_layer)
+        open_arr = np.zeros((eh, ew), dtype=np.uint8)
+
+        for idx_e, (ex_g, erx, ery) in enumerate(((e1_x, e1_rx, e1_ry), (e2_x, e2_rx, e2_ry))):
+            ex = ex_g - ebx0
+            ey = eye_y - eby0
+            de.ellipse([ex - erx, ey - ery, ex + erx, ey + ery], fill=(248, 250, 254, 255))
 
             pr_x = erx * pupil_scale
             pr_y = ery * pupil_scale
@@ -415,7 +452,7 @@ def draw_sigma_creature(
             max_dx = (erx - pr_x) * 0.68
             max_dy = (ery - pr_y) * 0.68
             px = ex + gaze_x * max_dx
-            py = eye_y + gaze_y * max_dy
+            py = ey + gaze_y * max_dy
             de.ellipse([px - pr_x, py - pr_y, px + pr_x, py + pr_y], fill=(10, 14, 24, 255))
 
             hl_r = max(3.0, pr_x * 0.28)
@@ -430,9 +467,9 @@ def draw_sigma_creature(
                     fill=(255, 244, 196, 235),
                 )
 
-            eye_ap = Image.new("L", (hw, hh), 0)
+            eye_ap = Image.new("L", (ew, eh), 0)
             da = ImageDraw.Draw(eye_ap)
-            da.ellipse([ex - erx, eye_y - ery, ex + erx, eye_y + ery], fill=255)
+            da.ellipse([ex - erx, ey - ery, ex + erx, ey + ery], fill=255)
 
             top_cut = 0.0
             bot_cut = 0.0
@@ -452,28 +489,27 @@ def draw_sigma_creature(
             eff_bot = clamp(max(bot_cut, blink * 0.20), 0.0, 0.55)
 
             if eff_top > 0.01:
-                y_lid = eye_y - ery + (2.0 * ery) * eff_top
+                y_lid = ey - ery + (2.0 * ery) * eff_top
                 dy_s = ery * slant
                 da.polygon(
                     [
-                        (ex - erx - 6, eye_y - ery - 8),
-                        (ex + erx + 6, eye_y - ery - 8),
+                        (ex - erx - 6, ey - ery - 8),
+                        (ex + erx + 6, ey - ery - 8),
                         (ex + erx + 6, y_lid + dy_s),
                         (ex - erx - 6, y_lid - dy_s),
                     ],
                     fill=0,
                 )
             if eff_bot > 0.01:
-                y_blid = eye_y + ery - (2.0 * ery) * eff_bot
-                da.rectangle([ex - erx - 6, y_blid, ex + erx + 6, eye_y + ery + 8], fill=0)
+                y_blid = ey + ery - (2.0 * ery) * eff_bot
+                da.rectangle([ex - erx - 6, y_blid, ex + erx + 6, ey + ery + 8], fill=0)
 
-            ap_arr = np.maximum(np.asarray(open_mask, dtype=np.uint8), np.asarray(eye_ap, dtype=np.uint8))
-            open_mask = Image.fromarray(ap_arr, mode="L")
+            np.maximum(open_arr, np.asarray(eye_ap, dtype=np.uint8), out=open_arr)
 
         # Pure seamless flat-mask composite (ZERO border seams or mismatched eyelid rectangles!)
-        eyes_alpha = np.minimum(np.asarray(eyes_layer.getchannel("A")), np.asarray(open_mask))
+        eyes_alpha = np.minimum(np.asarray(eyes_layer.getchannel("A")), open_arr)
         eyes_layer.putalpha(Image.fromarray(eyes_alpha, mode="L"))
-        canvas.alpha_composite(eyes_layer)
+        canvas.alpha_composite(eyes_layer, dest=(ebx0, eby0))
 
     # 5) Soft minimalist mouth (gentle rounded D-shape when speaking, warm understated curves at rest)
     if show_mouth:
@@ -519,7 +555,7 @@ def draw_sigma_creature(
             rot=t * 0.8,
         )
 
-    sprite = canvas.resize((local_w, local_h), Image.Resampling.LANCZOS)
+    sprite = canvas.reduce(SS)
 
     if facing == "left":
         sprite = sprite.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
@@ -537,9 +573,9 @@ def draw_sigma_creature(
     if rim_glow:
         glow = sprite.filter(ImageFilter.GaussianBlur(radius=max(3.0, 5.5 * scale)))
         glow.putalpha(glow.getchannel("A").point(lambda v: int(v * 0.18)))
-        img.alpha_composite(glow, dest=(dest_x, dest_y))
+        _composite_rgba(img, glow, (dest_x, dest_y))
 
-    img.alpha_composite(sprite, dest=(dest_x, dest_y))
+    _composite_rgba(img, sprite, (dest_x, dest_y))
     return img
 
 
