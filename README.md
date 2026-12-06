@@ -37,6 +37,7 @@ pip install -e "cinekit[tts]"
 | `cinekit.shots` | **参数化镜头配方卡库**（标题/指标/双栏对比/论文图聚焦/步骤流/公式拆解/金句 + 3B1B 无框肖像/3D 粒子盒）+ **防 PPT 微动相机 `CameraRig`** + 声明式 `Shotbook` 编排器 |
 | `cinekit.mascot` | **数理统计专属讲课宠物 `Little Sigma (σ)`**：3B1B 哑光扁平矢量、8 种情绪、实时眼神追踪 `look_at`、音频 RMS 同步口型、方差压缩形变与极简气泡 |
 | `cinekit.qa` | **四级硬质检闸门**（自动采集画面绘字零缺字/字幕语速/帧撞边与对比度/反静帧检测/FFprobe 音画与响度审计）+ **独立审片子 Agent 标杆对比盲审闭环** |
+| `cinekit.episode` | **单集通用基础设施**：3B1B 暗色舞台色板与绘图原语（`aa_overlay` / 坐标轴 / 虚线 / 箭头 / 档案肖像）、`render_scene_frame`、`run_audio_cli` 旁白与字幕长度硬检、章节封装、`EpisodeSpec` + `run_episode_cli` 统一单集出片与审片入口 |
 
 ## 快速上手（3 步出片）
 

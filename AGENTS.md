@@ -8,6 +8,7 @@
 - 该集的分镜、脚本、`work/` 中间产物、正式成片和 `DESCRIPTION.md` 都放在这个子目录里。
 - 新建一集后，在 [episodes/README.md](episodes/README.md) 的索引表里补一行。
 - 脚本里需要仓库根目录时，用 `Path(__file__).resolve().parents[2]`；引用其他集的素材时，用同级目录名，例如 `HERE.parent / "S1E01_law_of_large_numbers" / "assets"`。
+- 新建一集时优先复用 `cinekit.episode` 的公共舞台原语（`aa_overlay`、`draw_axis`、`draw_dashed_line`、`draw_arrow_hi`、`load_archival_portrait`、`paste_portrait`、`render_scene_frame`）、旁白入口 `run_audio_cli` 和出片/审片入口 `EpisodeSpec` + `run_episode_cli`，不再从上一集复制整套样板代码。
 
 ## 动手前先读
 

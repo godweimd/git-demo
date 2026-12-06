@@ -5,8 +5,29 @@ and zero-IPC multi-process video rendering engine.
 Provides high-aesthetic building blocks (lighting, bloom, math typesetting, sound design,
 sharded H.264 rendering) without imposing rigid slide templates.
 """
-from . import audio, canvas, chrome, easing, fonts, mascot, math_typeset, media, palette, plot, qa, renderer, shots, voice
+from . import audio, canvas, chrome, easing, episode, fonts, mascot, math_typeset, media, palette, plot, qa, renderer, shots, voice
 from .audio import generate_bgm, mix_soundtrack
+from .episode import (
+    DEFAULT_STYLE_RULES,
+    EpisodeSpec,
+    STAGE_H,
+    STAGE_W,
+    aa_overlay,
+    build_chapters_ffmeta,
+    build_episode_audio,
+    build_review_proxy,
+    draw_arrow_hi,
+    draw_axis,
+    draw_dashed_line,
+    export_with_chapters,
+    find_reference_stills,
+    load_archival_portrait,
+    paste_portrait,
+    render_scene_frame,
+    run_audio_cli,
+    run_episode_cli,
+    validate_subtitles,
+)
 from .canvas import (
     DEFAULT_H,
     DEFAULT_W,
@@ -116,7 +137,7 @@ __version__ = "0.3.0"
 
 __all__ = [
     "__version__",
-    "audio", "canvas", "chrome", "easing", "fonts", "mascot", "math_typeset", "media", "palette", "plot", "qa", "renderer", "shots", "voice",
+    "audio", "canvas", "chrome", "easing", "episode", "fonts", "mascot", "math_typeset", "media", "palette", "plot", "qa", "renderer", "shots", "voice",
     "DEFAULT_W", "DEFAULT_H",
     "make_cinematic_bg", "draw_ambient_particles", "composite_glow", "draw_glass_card", "draw_text_shadow", "draw_badge",
     "active_subtitle", "draw_cinema_chrome", "apply_dip_veil",
@@ -141,4 +162,10 @@ __all__ = [
     "generate_voiceover", "master_voice_file", "probe_duration",
     "generate_bgm", "mix_soundtrack",
     "render_previews", "render_video", "compute_render_fingerprint",
+    "STAGE_W", "STAGE_H", "DEFAULT_STYLE_RULES", "EpisodeSpec",
+    "aa_overlay", "draw_axis", "draw_dashed_line", "draw_arrow_hi",
+    "load_archival_portrait", "paste_portrait", "render_scene_frame",
+    "validate_subtitles", "build_episode_audio", "run_audio_cli",
+    "build_chapters_ffmeta", "export_with_chapters", "build_review_proxy",
+    "find_reference_stills", "run_episode_cli",
 ]
