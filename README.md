@@ -8,15 +8,18 @@
 
 ```powershell
 # 方式一：本地可编辑安装（推荐，安装后全机任意脚本可直接 import cinekit）
-pip install -e cinekit
+pip install -e .
 # 或使用 uv：
-uv pip install -e cinekit
+uv pip install -e .
 
 # 如需在线神经语音旁白合成（可选）
-pip install -e "cinekit[tts]"
+pip install -e ".[tts]"
+
+# 开发与测试依赖（pytest / ruff）
+pip install -e ".[dev]"
 
 # 方式二：零安装直接使用（在脚本开头加入路径或设置 PYTHONPATH）
-# $env:PYTHONPATH = "D:\my_projiect\remotion\cinekit"
+# $env:PYTHONPATH = "D:\my_projiect\cinekit"
 ```
 
 前提：系统已安装 `ffmpeg` / `ffprobe` 并在 PATH 中。
@@ -102,4 +105,19 @@ book = ck.Shotbook([
 sheet = ck.render_previews(book.render_frame, book.sample_beats(), "work/previews")
 hard = ck.run_hard_audit(stage="preview", texts=book.collect_texts(), preview_dir="work/previews", render_fn=book.render_frame, duration=book.total_duration)
 packet = ck.build_review_packet(stage="preview", media_paths=[sheet], hard_audit=hard, out_dir="work/review", round_idx=1)
+```
+
+## 运行测试
+
+```powershell
+# 安装 dev 依赖后可直接用 pytest 一键运行全部测试
+pytest
+
+# 或无额外依赖直接逐个运行
+python tests/smoke_test.py
+python tests/test_mascot.py
+python tests/test_shots_and_qa.py
+python tests/test_renderer_resume.py
+python tests/test_drawn_glyphs.py
+python tests/test_episode.py
 ```

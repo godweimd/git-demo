@@ -126,5 +126,9 @@ def main():
     print("\nALL CINEKIT SMOKE TESTS PASSED!")
 
 
+def test_smoke():
+    main()
+
+
 if __name__ == "__main__":
     main()

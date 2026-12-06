@@ -286,5 +286,11 @@ def main():
         print(f"[mascot] Demo video ready -> {out_mp4}")
 
 
+def test_mascot_renders():
+    sheet = render_character_sheet()
+    scene = render_in_scene_preview()
+    assert sheet.exists() and scene.exists()
+
+
 if __name__ == "__main__":
     main()

@@ -21,6 +21,8 @@
 | S3E02 | [S3E02_multiple_testing_fdr](S3E02_multiple_testing_fdr/) | 多重检验灾难与 FDR（假发现率） | 已完成 |
 | S3E03 | [S3E03_regression_logistic_softmax](S3E03_regression_logistic_softmax/) | 回归与逻辑回归：从高尔顿的身高到 softmax | 已完成 |
 | S3E04 | [S3E04_survival_analysis](S3E04_survival_analysis/) | 生存分析：失访的人为什么不能删？ | 已完成 |
+| S3E05 | [S3E05_bootstrap_permutation](S3E05_bootstrap_permutation/) | Bootstrap 与置换检验：用数据自己给自己估误差 | 已完成 |
+| S3E06 | [S3E06_causal_inference_simpson_paradox](S3E06_causal_inference_simpson_paradox/) | 因果推断与辛普森悖论：相关绝非因果 | 已完成 |
 
 ## 每集目录的约定
 
@@ -32,13 +34,13 @@
 ## 运行方式（在仓库根目录执行）
 
 ```powershell
-# S1E01 / S1E02：脚本自带路径设置，直接运行
+# S1E01 / S1E02 / S1E04 / S1E05：脚本自带路径设置，直接运行
 python episodes/S1E01_law_of_large_numbers/render_main.py
 python episodes/S1E02_uniform_lln/render_main.py
 python episodes/S1E04_students_t_distribution/render_main.py --render
 python episodes/S1E05_anova_f_distribution/render_main.py --render
 
-# S1E03 / S1E06 / S2E01–S2E07 / S3E01–S3E03：按包方式运行（脚本内用了相对导入）
+# S1E03 / S1E06 / S2E01–S2E07 / S3E01–S3E06：按包方式运行（脚本内用了相对导入）
 python -m episodes.S1E03_central_limit_theorem.render_episode
 python -m episodes.S1E06_bias_variance_double_descent.render_episode
 python -m episodes.S2E01_maximum_likelihood.render_episode
@@ -52,6 +54,8 @@ python -m episodes.S3E01_hypothesis_testing_lady_tasting_tea.render_episode
 python -m episodes.S3E02_multiple_testing_fdr.render_episode
 python -m episodes.S3E03_regression_logistic_softmax.render_episode
 python -m episodes.S3E04_survival_analysis.render_episode
+python -m episodes.S3E05_bootstrap_permutation.render_episode
+python -m episodes.S3E06_causal_inference_simpson_paradox.render_episode
 ```
 
 ## B 站投稿

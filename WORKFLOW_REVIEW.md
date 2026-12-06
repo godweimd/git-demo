@@ -34,7 +34,7 @@ import cinekit as ck
 beats = shotbook.sample_beats()
 sheet = ck.render_previews(shotbook.render_frame, beats, "work/previews")
 
-# 2) 跑代码级硬质检（零缺字 + 字幕长度/语速 + 帧曝光/撞边/字幕带对比度 + 反静帧检测）
+# 2) 跑代码级硬质检（自动采集画面实际绘字零缺字 + 字幕长度/语速 + 帧曝光/撞边/字幕带对比度 + 反静帧检测）
 hard = ck.run_hard_audit(
     stage="preview",
     texts=shotbook.collect_texts(),
@@ -52,8 +52,8 @@ packet = ck.build_review_packet(
     hard_audit=hard,
     out_dir="work/review",
     round_idx=1,
-    target_score=8.5,
-    min_dim_score=7.5,
+    target_score=8.8,
+    min_dim_score=8.0,
 )
 ```
 
@@ -64,8 +64,8 @@ hard_final = ck.run_hard_audit(
     stage="final",
     mp4_path="out/final.mp4",
     duration=shotbook.total_duration,
-    expected_size=(1920, 1080),
-    expected_fps=30,
+    expected_size=(1280, 720),   # Shotbook 通用项目可按实际分辨率与 30fps 配置；《钟形之外》正片常用 1280x720 @ 24fps
+    expected_fps=24,
 )
 packet_final = ck.build_review_packet(
     stage="final",
@@ -84,8 +84,8 @@ packet_final = ck.build_review_packet(
 decision = ck.parse_and_evaluate_review(
     critic_reply_text,
     stage="preview",            # 或 "final"
-    target_score=8.5,
-    min_dim_score=7.5,
+    target_score=8.8,           # cinekit.qa API 默认 8.5；《钟形之外》正片标准为 8.8
+    min_dim_score=8.0,          # cinekit.qa API 默认 7.5；《钟形之外》正片标准为 8.0
     hard_audit=hard,
     history_path="work/review/review_history.jsonl",
     round_idx=1,
@@ -95,9 +95,9 @@ print(decision.passed, decision.weighted_score, decision.next_action)
 
 只有同时满足以下 4 条才会放行 (`decision.passed == True`)：
 1. 代码级硬质检 `hard_audit.passed == True`（0 个 `FAIL`）；
-2. 加权总分 `weighted_score >= target_score`（默认 8.5）；
-3. 所有启用维度单项分 `>= min_dim_score`（默认 7.5）；
-4. 不存在任何 `critical` 级别问题。
+2. 加权总分 `weighted_score >= target_score`（API 默认 8.5，《钟形之外》正片要求 **≥ 8.8**）；
+3. 所有启用维度单项分 `>= min_dim_score`（API 默认 7.5，《钟形之外》正片要求 **≥ 8.0**）；
+4. 不存在任何 `critical` 级别问题（《钟形之外》正片同时要求 **0 major**，见 `AGENTS.md`）。
 
 ---
 
@@ -108,7 +108,7 @@ print(decision.passed, decision.weighted_score, decision.next_action)
 > 请基于 `cinekit.shots` 制作视频。每轮修改后按 `WORKFLOW_REVIEW.md` 执行闭环：
 > 1. 先跑 `render_previews` 和 `ck.run_hard_audit(stage="preview")` 并用 `ck.build_review_packet` 生成 `critic_prompt.md`；
 > 2. 定义并调用一个**上下文完全独立的只读审片子 Agent**（`EnableWriteTools=False`），把 `critic_prompt.md` 发给它让它亲自读图打分；
-> 3. 用 `ck.parse_and_evaluate_review` 判定是否达标（加权 ≥ 8.5 且单项 ≥ 7.5、无 critical），未达标就按 `blocking_issues` 修改代码并重审（最多 4 轮）；
+> 3. 用 `ck.parse_and_evaluate_review` 判定是否达标（《钟形之外》加权 ≥ 8.8 且单项 ≥ 8.0、0 critical / 0 major），未达标就按 `blocking_issues` 修改代码并重审（最多 4 轮）；
 > 4. 预览通过后再渲染 `.mp4`，并执行 `stage="final"` 终审闭环。
 
 推荐模型搭配：

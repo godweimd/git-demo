@@ -17,6 +17,18 @@ dependencies = [
 tts = [
     "edge-tts>=6.1",
 ]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.8",
+]
 
 [tool.setuptools.packages.find]
 include = ["cinekit*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py", "*_test.py"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
