@@ -23,6 +23,10 @@
 | S3E04 | [S3E04_survival_analysis](S3E04_survival_analysis/) | 生存分析：失访的人为什么不能删？ | 已完成 |
 | S3E05 | [S3E05_bootstrap_permutation](S3E05_bootstrap_permutation/) | Bootstrap 与置换检验：用数据自己给自己估误差 | 已完成 |
 | S3E06 | [S3E06_causal_inference_simpson_paradox](S3E06_causal_inference_simpson_paradox/) | 因果推断与辛普森悖论：相关绝非因果 | 已完成 |
+| S4E03 | [S4E03_pca_svd_low_rank](S4E03_pca_svd_low_rank/) | PCA、SVD 与低秩世界的奥秘 | 已完成 |
+| S3E07 | [S3E07_adaptive_trials_bandits](S3E07_adaptive_trials_bandits/) | 自适应临床试验与多臂老虎机（季终集） | 已完成 |
+| S4E01 | [S4E01_high_dimensional_geometry](S4E01_high_dimensional_geometry/) | 高维空间的反直觉几何：维度灾难与奇迹 | 已完成 |
+| S4E02 | [S4E02_james_stein_shrinkage](S4E02_james_stein_shrinkage/) | James-Stein 悖论：三维以上，样本均值不再最优 | 已完成 |
 
 ## 每集目录的约定
 
@@ -40,7 +44,7 @@ python episodes/S1E02_uniform_lln/render_main.py
 python episodes/S1E04_students_t_distribution/render_main.py --render
 python episodes/S1E05_anova_f_distribution/render_main.py --render
 
-# S1E03 / S1E06 / S2E01–S2E07 / S3E01–S3E06：按包方式运行（脚本内用了相对导入）
+# S1E03 / S1E06 / S2E01–S2E07 / S3E01–S3E07 / S4E01–S4E02：按包方式运行（脚本内用了相对导入）
 python -m episodes.S1E03_central_limit_theorem.render_episode
 python -m episodes.S1E06_bias_variance_double_descent.render_episode
 python -m episodes.S2E01_maximum_likelihood.render_episode
@@ -56,6 +60,10 @@ python -m episodes.S3E03_regression_logistic_softmax.render_episode
 python -m episodes.S3E04_survival_analysis.render_episode
 python -m episodes.S3E05_bootstrap_permutation.render_episode
 python -m episodes.S3E06_causal_inference_simpson_paradox.render_episode
+python -m episodes.S4E03_pca_svd_low_rank.render_episode
+python -m episodes.S3E07_adaptive_trials_bandits.render_episode
+python -m episodes.S4E01_high_dimensional_geometry.render_episode
+python -m episodes.S4E02_james_stein_shrinkage.render_episode
 ```
 
 ## B 站投稿

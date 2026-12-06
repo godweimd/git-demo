@@ -46,9 +46,9 @@ def draw_smoking_debate(draw, step, elapsed, t):
         a2 = 0.0 if step < 2 else progress(elapsed, 0.60)
 
         # Left stage: minimalist causal DAG diagram for smoking debate
-        p_x = (176, 446)
-        p_y = (416, 446)
-        p_z = (296, 276)
+        p_x = (176, 456)
+        p_y = (416, 456)
+        p_z = (296, 286)
         r_n = 36
 
         def _paint_dag(d, m, s):
@@ -92,14 +92,14 @@ def draw_smoking_debate(draw, step, elapsed, t):
         label(draw, (p_y[0], p_y[1] - 4), "Y", 26, color(CORAL, a0), role="math_bold", anchor="mm")
         label(draw, (p_y[0], p_y[1] + 54), "肺癌风险", 17, color(WHITE, a0), role="sans", anchor="mt")
 
-        label(draw, (296, 474), "观测 RR ≈ 9×" if step == 0 else "相关 = 因果？", 16, color(GOLD if step == 0 else MUTED, a0), role="sans_bold", anchor="mt")
+        label(draw, (296, 484), "观测 RR ≈ 9×" if step == 0 else "相关 = 因果？", 16, color(GOLD if step == 0 else MUTED, a0), role="sans_bold", anchor="mt")
 
         if a1 > 0.05:
             label(draw, (p_z[0], p_z[1] - 4), "Z", 26, color(CORAL, a1), role="math_bold", anchor="mm")
             label(draw, (p_z[0], p_z[1] - 54), "未知共同基因？（费雪假说）", 16, color(CORAL, a1), role="sans_bold", anchor="mb")
         if a2 > 0.05:
-            label(draw, (186, 354), "≥ 9×", 17, color(GOLD, a2), role="math_bold", anchor="rm")
-            label(draw, (406, 354), "≥ 9×", 17, color(GOLD, a2), role="math_bold", anchor="lm")
+            label(draw, (186, 364), "≥ 9×", 17, color(GOLD, a2), role="math_bold", anchor="rm")
+            label(draw, (406, 364), "≥ 9×", 17, color(GOLD, a2), role="math_bold", anchor="lm")
 
         # Right stage: concise structured historical arc
         rx = 528
@@ -117,7 +117,7 @@ def draw_smoking_debate(draw, step, elapsed, t):
         if step >= 2:
             draw.line((rx, 444, 1152, 444), fill=FAINT, width=1)
             label(draw, (rx, 462), "1959 Cornfield et al. (JNCI) · 数学反击", 20, color(GOLD, a2), role="sans_bold")
-            formula(draw, (rx, 506), "RR_XU ≥ 9   且   RR_UY ≥ 9", 24, color(GOLD, a2), anchor="lm")
+            formula(draw, (rx, 506), "RR_{XZ} ≥ 9   且   RR_{ZY} ≥ 9", 24, GOLD, anchor="lm", alpha=a2)
             label(draw, (rx, 536), "未知基因须同时把吸烟与肺癌风险拉高 9 倍以上，几乎不可能", 17, color(MINT, a2), role="sans")
     else:
         # Step 3: Three archival portraits on minimalist timeline
@@ -237,13 +237,38 @@ def draw_simpson_kidney(draw, step, elapsed, t):
             label(draw, (xa + 8, cy - 12), f"{ra*100:.1f}% ({fa})", 14, color(BLUE, alp), role="math_bold", anchor="lm")
             label(draw, (xb + 8, cy + 14), f"{rb*100:.1f}% ({fb})", 14, color(MINT, alp), role="math_bold", anchor="lm")
 
-    # Right stage: Step 0 intro / Step 1-2 reversal highlight / Step 3 Weighted Simpson Lever Plot
+    # Right stage: Step 0 staged intro (zero long static pause!) / Step 1-2 reversal / Step 3 Lever
     rx0, ry0, rx1, ry1 = 696, 232, 1138, 512
     if step <= 2:
         rx = 668
         label(draw, (rx, 226), "700 例临床统计表 · 发生了什么？", 20, color(WHITE, a0), role="sans_bold")
         draw.line((rx, 258, 1152, 258), fill=FAINT, width=1)
-        label(draw, (rx, 278), "总样本：开放手术 350 例  vs  经皮取石 350 例", 18, color(MUTED, a0), role="sans")
+        a_n = progress(max(0.0, elapsed - 1.2), 0.70) if step == 0 else 1.0
+        label(draw, (rx, 278), "总样本：开放手术 350 例  vs  经皮取石 350 例", 18, color(MUTED, a_n), role="sans")
+
+        if step == 0:
+            # Staged sample-split visual preview during 13s intro narration so stage stays alive!
+            a_card = progress(max(0.0, elapsed - 3.2), 0.75)
+            a_q = progress(max(0.0, elapsed - 6.8), 0.75)
+
+            def _paint_intro_split(d, m, s):
+                if a_card <= 0.02:
+                    return
+                w_bar = 210 * a_card
+                d.rounded_rectangle((*m(rx, 326), *m(rx + w_bar, 362)), radius=int(5 * s), fill=(*BLUE, int(56 * a_card)), outline=(*BLUE, int(230 * a_card)), width=max(2, int(2.0 * s)))
+                d.rounded_rectangle((*m(rx + 236, 326), *m(rx + 236 + w_bar, 362)), radius=int(5 * s), fill=(*MINT, int(56 * a_card)), outline=(*MINT, int(230 * a_card)), width=max(2, int(2.0 * s)))
+                # Subtle scan line sweeping across left chart axis to invite attention
+                scan_x = bx0 + (bx1 - bx0) * (0.15 + 0.70 * (0.5 + 0.5 * math.sin(t * 1.4)))
+                draw_dashed_line(d, m(scan_x, by0 + 12), m(scan_x, by1 - 8), (*FAINT, int(130 * a_card)), width=max(1, int(1.5 * s)), dash=int(7 * s), gap=int(6 * s))
+
+            aa_overlay(draw, (bx0, by0, 1160, by1), _paint_intro_split)
+            if a_card > 0.15:
+                label(draw, (rx + 105, 344), "开放手术 · 350 例", 16, color(BLUE, a_card), role="sans_bold", anchor="mm")
+                label(draw, (rx + 341, 344), "微创 PCNL · 350 例", 16, color(MINT, a_card), role="sans_bold", anchor="mm")
+            if a_q > 0.05:
+                draw.line((rx, 396, 1152, 396), fill=FAINT, width=1)
+                label(draw, (rx, 422), "直觉考题：哪一种手术的结石清除率更高？", 20, color(GOLD, a_q), role="sans_bold")
+                label(draw, (rx, 460), "下面先看合并总账，再按结石大小拆开对比……", 17, color(WHITE, a_q), role="sans")
 
         if step >= 1:
             label(draw, (rx, 324), "看合并总账：", 18, color(MUTED, a1), role="sans")
@@ -258,18 +283,19 @@ def draw_simpson_kidney(draw, step, elapsed, t):
             label(draw, (rx, 512), "辛普森悖论：两个子群体全赢，合并后反而输了！", 19, color(GOLD, a2), role="sans_bold")
     else:
         # Weighted lever plot: x = Small (left) to Large (right), y = Success Rate (60%..100%)
+        rx0, ry0, rx1, ry1 = 682, 232, 1118, 506
         draw_axis(
             draw,
             (rx0, ry0, rx1, ry1),
-            x_ticks=[(0.18, "小结石 (<2cm)"), (0.82, "大结石 (≥2cm)")],
+            x_ticks=[(0.20, "小结石 (<2cm)"), (0.80, "大结石 (≥2cm)")],
             y_ticks=[(0.0, "60%"), (0.5, "80%"), (1.0, "100%")],
             x_label="",
             y_label="样本权重杠杆（圆面积 ∝ 病例数）",
             show_y=True,
         )
 
-        x_sm = rx0 + (rx1 - rx0) * 0.18
-        x_lg = rx0 + (rx1 - rx0) * 0.82
+        x_sm = rx0 + (rx1 - rx0) * 0.20
+        x_lg = rx0 + (rx1 - rx0) * 0.80
 
         def _py(rate):
             return ry1 - (ry1 - ry0) * ((rate - 0.60) / 0.40)
@@ -292,22 +318,28 @@ def draw_simpson_kidney(draw, step, elapsed, t):
                 (x_sm, _py(ks["r_small_b"]), 270, MINT),
                 (x_lg, _py(ks["r_large_b"]), 80, MINT),
             ):
-                rad = (math.sqrt(n_val) * 1.45) * a3
-                d.ellipse((*m(cx - rad, cy - rad), *m(cx + rad, cy + rad)), fill=(*col, int(90 * a3)), outline=(*col, int(245 * a3)), width=max(2, int(2.2 * s)))
+                rad = (math.sqrt(n_val) * 1.35) * a3
+                d.ellipse((*m(cx - rad, cy - rad), *m(cx + rad, cy + rad)), fill=(*col, int(86 * a3)), outline=(*col, int(245 * a3)), width=max(2, int(2.2 * s)))
 
-            # Aggregate centroids (showing vertical flip!)
+            # Aggregate centroids (showing vertical flip!) with short non-crossing leader lines
+            draw_dashed_line(d, m(rx0, y_avg_b), m(x_avg_b, y_avg_b), (*MINT, int(155 * a3)), width=max(1, int(1.5 * s)), dash=int(6 * s), gap=int(5 * s))
+            draw_dashed_line(d, m(rx0, y_avg_a), m(x_avg_a, y_avg_a), (*BLUE, int(155 * a3)), width=max(1, int(1.5 * s)), dash=int(6 * s), gap=int(5 * s))
+            # Short leader lines to clean color-matched callout positions (staying on own side of curves!)
+            d.line((*m(x_avg_b, y_avg_b + 8), *m(x_avg_b - 22, y_avg_b + 40)), fill=(*MINT, int(205 * a3)), width=max(1, int(1.6 * s)))
+            d.line((*m(x_avg_a, y_avg_a - 8), *m(x_avg_a + 18, y_avg_a - 44)), fill=(*BLUE, int(205 * a3)), width=max(1, int(1.6 * s)))
+
             for cx, cy, col in ((x_avg_a, y_avg_a, BLUE), (x_avg_b, y_avg_b, MINT)):
-                draw_dashed_line(d, m(rx0, cy), m(cx, cy), (*col, int(130 * a3)), width=max(1, int(1.4 * s)), dash=int(6 * s), gap=int(5 * s))
                 r_c = 7.5 * a3
                 d.polygon([m(cx, cy - r_c), m(cx + r_c, cy), m(cx, cy + r_c), m(cx - r_c, cy)], fill=(*GOLD, int(250 * a3)), outline=(*col, int(250 * a3)))
 
         aa_overlay(draw, (rx0 - 8, ry0 - 8, rx1 + 16, ry1 + 8), _paint_lever)
 
-        label(draw, (x_lg, _py(ks["r_large_a"]) - 34), "开放 75% 接大结石", 14, color(BLUE, a3), role="sans_bold", anchor="mb")
-        label(draw, (x_sm + 24, _py(ks["r_small_b"]) + 32), "微创 77% 接小结石", 14, color(MINT, a3), role="sans_bold", anchor="lt")
-        label(draw, (x_avg_a + 12, y_avg_a + 12), "开放总均 78.0%", 14, color(GOLD, a3), role="sans_bold", anchor="lt")
-        label(draw, (x_avg_b + 12, y_avg_b - 18), "微创总均 82.6%", 14, color(GOLD, a3), role="sans_bold", anchor="lb")
-        label(draw, (rx0, 566), "结石大小严重拉偏权重 → 必须知道因果图才能选对口径！", 16, color(CORAL, a3), role="sans_bold")
+        # Clean color-matched callouts strictly on each curve's own side (zero cross-line ambiguity!)
+        label(draw, (x_lg + 8, _py(ks["r_large_a"]) + 42), "开放 75% 接大结石", 14, color(BLUE, a3), role="sans_bold", anchor="mt")
+        label(draw, (x_sm + 6, _py(ks["r_small_a"]) - 20), "微创 77% 接小结石", 14, color(MINT, a3), role="sans_bold", anchor="lb")
+        label(draw, (x_avg_b - 24, y_avg_b + 46), "微创总均 82.6%", 15, color(MINT, a3), role="sans_bold", anchor="mt")
+        label(draw, (x_avg_a + 22, y_avg_a - 48), "开放总均 78.0%", 15, color(BLUE, a3), role="sans_bold", anchor="mb")
+        label(draw, (658, 560), "结石大小严重拉偏权重 → 必须看因果图才能选对口径", 16, color(CORAL, a3), role="sans_bold")
 
 
 # ---------------------------------------------------------------------------
@@ -350,10 +382,12 @@ def draw_causal_ladder(draw, step, elapsed, t):
                 width=max(2, int((2.8 if active else 1.8) * s)),
             )
 
-        # Barrier dashed line between Rung 1 and Rung 2 in step 3
+        # Barrier dashed line between Rung 1 and Rung 2 in step 3 (clean break + dark backing behind text!)
         if step >= 3:
             by = 452
-            draw_dashed_line(d, m(lx0 - 10, by), m(lx1 + 10, by), (*CORAL, int(235 * a3)), width=max(2, int(2.4 * s)), dash=int(8 * s), gap=int(5 * s))
+            draw_dashed_line(d, m(lx0 - 12, by), m(204, by), (*CORAL, int(235 * a3)), width=max(2, int(2.4 * s)), dash=int(8 * s), gap=int(5 * s))
+            draw_dashed_line(d, m(400, by), m(lx1 + 12, by), (*CORAL, int(235 * a3)), width=max(2, int(2.4 * s)), dash=int(8 * s), gap=int(5 * s))
+            d.rounded_rectangle((*m(208, by - 13), *m(396, by + 13)), radius=int(4 * s), fill=(*INK, int(235 * a3)))
 
     aa_overlay(draw, (104, 212, 500, 580), _paint_ladder)
 
@@ -367,12 +401,12 @@ def draw_causal_ladder(draw, step, elapsed, t):
         ry = rung_ys[idx]
         vis = 1.0 if step >= idx + 1 else (0.55 if step == 0 else 0.35)
         label(draw, (302, ry - 15), title_txt, 18, color(col, vis), role="sans_bold", anchor="mm")
-        formula(draw, (302, ry + 13), expr_txt, 19, color(WHITE, vis), anchor="mm")
+        formula(draw, (302, ry + 13), expr_txt, 19, WHITE, anchor="mm", alpha=vis)
 
     if step >= 3:
-        label(draw, (302, 452), "数据无法自动跨越的鸿沟", 13, color(CORAL, a3), role="sans_bold", anchor="mm")
+        label(draw, (302, 452), "数据无法跨越的鸿沟", 14, color(CORAL, a3), role="sans_bold", anchor="mm")
 
-    # Right stage: Three detailed tier explanations synchronized with steps 1, 2, 3
+    # Right stage: Spatially aligned 1-to-1 with left ladder rungs (bottom -> mid -> top reveal!)
     rx = 548
     if step == 0:
         label(draw, (rx, 260), "Judea Pearl · 《为什么》 / Causality (2000)", 19, MUTED, role="sans")
@@ -381,9 +415,10 @@ def draw_causal_ladder(draw, step, elapsed, t):
         label(draw, (rx, 368), "因为“看到某件事发生”与“主动改变某件事”，", 20, GOLD, role="sans")
         label(draw, (rx, 404), "在数学上属于完全不同的认知层级。", 20, GOLD, role="sans")
     else:
+        # Align horizontally with rung_ys = [516 (bottom), 386 (mid), 256 (top)]
         tiers = [
             (
-                1, 224, BLUE, a1,
+                1, 474, BLUE, a1,
                 "第一层 · 关联（Seeing / 看到）",
                 "看到气压计下跌 → 预测要来暴风雨",
                 "经典回归、分类与绝大多数深度学习均停留于此",
@@ -395,7 +430,7 @@ def draw_causal_ladder(draw, step, elapsed, t):
                 "P(Y | do(X)) ≠ P(Y | X)：改变变量会重写分布",
             ),
             (
-                3, 464, VIOLET, a3,
+                3, 214, VIOLET, a3,
                 "第三层 · 反事实（Imagining / 假如当初）",
                 "“已经吃药病好了，假如当初没吃药还会好吗？”",
                 "铁律：没有因果结构假设，大数据永远跨不上第二层",
@@ -405,10 +440,12 @@ def draw_causal_ladder(draw, step, elapsed, t):
             if step < req_s:
                 continue
             label(draw, (rx, ty), head_t, 21, color(col, alp), role="sans_bold")
-            label(draw, (rx, ty + 34), ex_t, 18, color(WHITE, alp), role="sans")
-            label(draw, (rx, ty + 64), note_t, 16, color(MUTED if req_s < 3 else CORAL, alp), role="sans_bold" if req_s == 3 else "sans")
-            if req_s < 3 and step > req_s:
-                draw.line((rx, ty + 100, 1148, ty + 100), fill=FAINT, width=1)
+            label(draw, (rx, ty + 32), ex_t, 18, color(WHITE, alp), role="sans")
+            label(draw, (rx, ty + 62), note_t, 16, color(MUTED if req_s < 3 else CORAL, alp), role="sans_bold" if req_s == 3 else "sans")
+            if req_s == 2 and step >= 2:
+                draw.line((rx, ty + 104, 1148, ty + 104), fill=FAINT, width=1)
+            if req_s == 3 and step >= 3:
+                draw.line((rx, ty + 104, 1148, ty + 104), fill=FAINT, width=1)
 
 
 # ---------------------------------------------------------------------------
@@ -421,9 +458,9 @@ def draw_dag_structures(draw, step, elapsed, t):
     subheading(draw, "有向无环图（DAG）中的信息通断法则：为什么不能把所有变量统统丢进回归？", "第二幕 · DAG 规则")
 
     cols = [
-        (256, "1. 链（中介）", "Chain", GOLD, 1),
-        (640, "2. 叉（混杂）", "Fork", CORAL, 2),
-        (1024, "3. 碰撞（对撞）", "Collider", VIOLET, 3),
+        (242, "1. 链（中介）", "Chain", GOLD, 1),
+        (606, "2. 叉（混杂）", "Fork", CORAL, 2),
+        (970, "3. 碰撞（对撞）", "Collider", VIOLET, 3),
     ]
 
     for idx, (cx, cn_name, en_name, accent, req_step) in enumerate(cols):
@@ -459,17 +496,19 @@ def draw_dag_structures(draw, step, elapsed, t):
 
         def _paint_triad(d, m, s, _idx=idx, _px=px, _pm=pm, _py=py, _acc=accent, _vis=vis, _cond=cond_mode, _pulse=pulse):
             a = int(248 * _vis)
+            # When middle node has a square conditioning frame (pad = r_n + 8), pull arrow tips outside frame!
+            r_mid = (r_n + 14) if _cond else r_n
             if _idx == 0:
                 p_flow = _pulse if not _cond else None
-                draw_dag_edge_hi(d, _px, _pm, r_n, r_n, m, s, _acc, alpha=a, pulse_phase=p_flow)
-                draw_dag_edge_hi(d, _pm, _py, r_n, r_n, m, s, _acc, alpha=a, pulse_phase=p_flow)
+                draw_dag_edge_hi(d, _px, _pm, r_n, r_mid, m, s, _acc, alpha=a, width=2.8, pulse_phase=p_flow)
+                draw_dag_edge_hi(d, _pm, _py, r_mid, r_n, m, s, _acc, alpha=a, width=2.8, pulse_phase=p_flow)
             elif _idx == 1:
                 p_flow = _pulse if not _cond else None
-                draw_dag_edge_hi(d, _pm, _px, r_n, r_n, m, s, _acc, alpha=a, pulse_phase=p_flow)
-                draw_dag_edge_hi(d, _pm, _py, r_n, r_n, m, s, _acc, alpha=a, pulse_phase=p_flow)
+                draw_dag_edge_hi(d, _pm, _px, r_mid, r_n, m, s, _acc, alpha=a, width=2.8, pulse_phase=p_flow)
+                draw_dag_edge_hi(d, _pm, _py, r_mid, r_n, m, s, _acc, alpha=a, width=2.8, pulse_phase=p_flow)
             else:
-                draw_dag_edge_hi(d, _px, _pm, r_n, r_n, m, s, _acc, alpha=a)
-                draw_dag_edge_hi(d, _py, _pm, r_n, r_n, m, s, _acc, alpha=a)
+                draw_dag_edge_hi(d, _px, _pm, r_n, r_mid + 3, m, s, _acc, alpha=a, width=3.0)
+                draw_dag_edge_hi(d, _py, _pm, r_n, r_mid + 3, m, s, _acc, alpha=a, width=3.0)
                 if _cond:
                     # Spurious dashed arc opens between X and Y!
                     draw_dashed_line(d, m(_px[0] + r_n + 6, _px[1]), m(_py[0] - r_n - 6, _py[1]), (*CORAL, a), width=max(2, int(2.6 * s)), dash=int(7 * s), gap=int(5 * s))
@@ -486,7 +525,7 @@ def draw_dag_structures(draw, step, elapsed, t):
 
         # Vertical dividers between columns
         if idx < 2:
-            vx = cx + 192
+            vx = cx + 182
             draw.line((vx, 224, vx, 578), fill=FAINT, width=1)
 
         # Bottom rule comparison
@@ -551,43 +590,44 @@ def draw_backdoor_derivation(draw, step, elapsed, t):
 
     if step >= 1:
         label(draw, (176, 336), "图手术剪断", 15, color(GOLD, cut_p), role="sans_bold", anchor="rm")
-        label(draw, (276, 536), "截断图 G_X̄：切断一切后门入边", 16, color(GOLD, cut_p), role="sans_bold", anchor="mt")
+        formula(draw, (276, 544), "截断图 G_{do}：切断一切后门入边", 16, GOLD, anchor="mm", alpha=cut_p)
     else:
         label(draw, (276, 536), "原始观察图 G：后门 X ← Z → Y 打开", 16, color(CORAL, a0), role="sans", anchor="mt")
 
     # Right: Zero-skip 3-line Backdoor Adjustment derivation + Kidney calculation
-    rx = 506
+    rx = 502
     label(draw, (rx, 224), "零跳步推导：从截断图导出后门调整公式", 19, MUTED, role="sans")
-    draw.line((rx, 254, 1158, 254), fill=FAINT, width=1)
+    draw.line((rx, 254, 1148, 254), fill=FAINT, width=1)
 
     # Line 1
-    label(draw, (rx, 274), "① 在截断图 G_X̄ 中按 Z 做全概率展开：", 16, color(MUTED, a0 if step == 0 else 1.0), role="sans")
-    formula(draw, (rx + 12, 314), "P(Y | do(X=x)) = Σ_z P_cut(Y | x, z) · P_cut(Z=z)", 22, color(WHITE, a0 if step == 0 else 1.0), anchor="lm")
+    a_l1 = a0 if step == 0 else 1.0
+    formula(draw, (rx, 280), "① 在截断图 G_{do} 中按 Z 做全概率展开：", 16, MUTED, anchor="lm", alpha=a_l1)
+    formula(draw, (rx + 10, 314), "P(Y | do(X=x)) = Σ_z P_{do}(Y | x, z) · P_{do}(Z=z)", 22, WHITE, anchor="lm", alpha=a_l1)
 
     # Line 2
     if step >= 1:
         a_inv = cut_p
-        label(draw, (rx, 352), "② 剪断 Z → X 不改变 Z 的分布，也不改变 Y 对 (X,Z) 的响应：", 16, color(GOLD, a_inv), role="sans")
-        formula(draw, (rx + 12, 390), "P_cut(Z=z) = P(Z=z),   P_cut(Y | x, z) = P(Y | x, z)", 21, color(GOLD, a_inv), anchor="lm")
+        label(draw, (rx, 350), "② 剪断 Z → X 不改变 Z 的分布，也不改变 Y 对 (X,Z) 的响应：", 16, color(GOLD, a_inv), role="sans")
+        formula(draw, (rx + 10, 388), "P_{do}(Z=z) = P(Z=z),   P_{do}(Y | x, z) = P(Y | x, z)", 21, GOLD, anchor="lm", alpha=a_inv)
 
     # Line 3: Final Backdoor Adjustment Formula
     if step >= 2:
-        draw.line((rx, 424, 1158, 424), fill=FAINT, width=1)
-        label(draw, (rx, 438), "③ 后门调整公式（Backdoor Adjustment，全部可由观察数据算出）：", 16, color(MINT, a2), role="sans_bold")
-        formula(draw, (rx + 12, 480), "P(Y | do(X=x)) = Σ_z P(Y | X=x, Z=z) · P(Z=z)", 25, color(MINT, a2), anchor="lm")
+        draw.line((rx, 420, 1148, 420), fill=FAINT, width=1)
+        label(draw, (rx, 434), "③ 后门调整公式（Backdoor Adjustment，全部可由观察数据算出）：", 16, color(MINT, a2), role="sans_bold")
+        formula(draw, (rx + 10, 474), "P(Y | do(X=x)) = Σ_z P(Y | X=x, Z=z) · P(Z=z)", 24, MINT, anchor="lm", alpha=a2)
 
     # Step 3: Plug in Charig 1986 kidney stone numbers!
     if step >= 3:
-        draw.line((rx, 512, 1158, 512), fill=FAINT, width=1)
-        label(draw, (rx, 526), "代入肾结石全人群比例（小结石 51.0% · 大结石 49.0%）：", 15, color(MUTED, a3), role="sans")
+        draw.line((rx, 506, 1148, 506), fill=FAINT, width=1)
+        label(draw, (rx, 520), "代入肾结石全人群比例（小结石 51.0% · 大结石 49.0%）：开放净胜 +5.4%", 15, color(GOLD, a3), role="sans_bold")
         label(
-            draw, (rx, 554),
+            draw, (rx, 548),
             f"do(开放) = 93.1%×0.51 + 73.0%×0.49 = {ks['do_a']*100:.1f}%",
             17, color(BLUE, a3), role="math_bold",
         )
         label(
-            draw, (rx, 582),
-            f"do(微创) = 86.7%×0.51 + 68.8%×0.49 = {ks['do_b']*100:.1f}%   → 开放净胜 +5.4%",
+            draw, (rx, 574),
+            f"do(微创) = 86.7%×0.51 + 68.8%×0.49 = {ks['do_b']*100:.1f}%",
             17, color(MINT, a3), role="math_bold",
         )
 
@@ -608,34 +648,36 @@ def draw_cornfield_sensitivity(draw, step, elapsed, t):
 
     # Left: 3-line algebraic proof of Cornfield inequality & E-value
     lx = 86
-    label(draw, (lx, 224), "假设 X 对 Y 无真实因果效应，纯靠未知二元混杂 U 解释 RR_obs：", 17, color(MUTED, a0), role="sans")
+    label(draw, (lx, 224), "假设 X 对 Y 无真实因果效应，纯靠未知混杂 U 解释观测 RR：", 17, color(MUTED, a0), role="sans")
     draw.line((lx, 254, 626, 254), fill=FAINT, width=1)
 
-    label(draw, (lx, 272), "记 p_1 = P(U=1|X=1),  p_0 = P(U=1|X=0),  RR_UY 为 U 的致病倍数", 16, color(WHITE, a0), role="sans")
-    formula(draw, (lx, 320), "RR_obs = [1 + p_1(RR_UY - 1)] / [1 + p_0(RR_UY - 1)]", 20, color(BLUE, a0), anchor="lm")
+    formula(draw, (lx, 282), "记 p_1 = P(U=1|X=1),  p_0 = P(U=1|X=0),  RR_{UY} 为致病倍数", 16, WHITE, anchor="lm", alpha=a0)
+    formula(draw, (lx, 322), "RR_{obs} = [1 + p_1(RR_{UY} - 1)] / [1 + p_0(RR_{UY} - 1)]", 19, BLUE, anchor="lm", alpha=a0)
 
     if step >= 1:
         draw.line((lx, 356, 626, 356), fill=FAINT, width=1)
-        label(draw, (lx, 372), "由分子分母放缩（p_1 ≤ 1 且 1 + p_0(RR_UY - 1) ≥ 1）立得：", 16, color(GOLD, a1), role="sans")
-        formula(draw, (lx, 418), "RR_obs ≤ RR_XU = p_1 / p_0    且    RR_obs ≤ RR_UY", 22, color(GOLD, a1), anchor="lm")
-        label(draw, (lx, 452), "两项关联倍数必须各自同时 ≥ 观测到的 RR_obs！", 17, color(WHITE, a1), role="sans_bold")
+        formula(draw, (lx, 382), "由分子分母放缩（p_1 ≤ 1 且 1 + p_0(RR_{UY} - 1) ≥ 1）立得：", 15, GOLD, anchor="lm", alpha=a1)
+        formula(draw, (lx, 420), "RR_{obs} ≤ RR_{XU} = p_1 / p_0   且   RR_{obs} ≤ RR_{UY}", 20, GOLD, anchor="lm", alpha=a1)
+        label(draw, (lx, 454), "两项关联倍数必须各自同时 ≥ 观测到的相对风险！", 17, color(WHITE, a1), role="sans_bold")
 
     if step >= 2:
         draw.line((lx, 492, 626, 492), fill=FAINT, width=1)
         label(draw, (lx, 508), "现代联合下界（Ding & VanderWeele E-value）：", 16, color(MINT, a2), role="sans_bold")
-        formula(draw, (lx, 550), "E = RR + √(RR(RR - 1))   ⇒   RR=9 时 E = 17.49", 21, color(MINT, a2), anchor="lm")
+        formula(draw, (lx, 550), "E = RR + √(RR(RR - 1))   ⇒   RR = 9 时 E = 17.49", 20, MINT, anchor="lm", alpha=a2)
 
-    # Right: Sensitivity feasibility hyperbola plot
-    px0, py0, px1, py1 = 708, 240, 1140, 540
+    # Right: Sensitivity feasibility hyperbola plot (strictly clear of bottom-right mascot)
+    px0, py0, px1, py1 = 696, 240, 1088, 526
     draw_axis(
         draw,
         (px0, py0, px1, py1),
         x_ticks=[(0.0, "1"), (0.2, "9"), (0.5, "22"), (1.0, "45")],
         y_ticks=[(0.0, "1"), (0.2, "9"), (0.5, "22"), (1.0, "45")],
-        x_label="混杂与暴露关联 RR_XU",
-        y_label="混杂与结局关联 RR_UY",
+        x_label="",
+        y_label="",
         show_y=True,
     )
+    formula(draw, (px0, py0 - 18), "混杂与结局关联 RR_{UY}", 17, MUTED, anchor="lm")
+    formula(draw, ((px0 + px1) / 2, py1 + 52), "混杂与暴露关联 RR_{XU}", 17, MUTED, anchor="mm")
 
     def _to_xy(xv, yv):
         ux = (xv - 1.0) / 44.0
@@ -677,20 +719,22 @@ def draw_cornfield_sensitivity(draw, step, elapsed, t):
             ex, ey = _to_xy(cf["e_val"], cf["e_val"])
             r_e = 6.5 * a2
             d.ellipse((*m(ex - r_e, ey - r_e), *m(ex + r_e, ey + r_e)), fill=(*GOLD, int(255 * a2)))
-            # Highlight E-value point (3.41, 3.41)
+            # Highlight E-value point (3.41, 3.41) + crisp leader line clear of x=9 vertical asymptote
             ex2, ey2 = _to_xy(cf["e_val_mild"], cf["e_val_mild"])
             r_e2 = 5.0 * a2
             d.ellipse((*m(ex2 - r_e2, ey2 - r_e2), *m(ex2 + r_e2, ey2 + r_e2)), fill=(*BLUE, int(255 * a2)))
+            lx2, ly2 = _to_xy(13.2, 5.4)
+            d.line((*m(ex2 + 5, ey2 - 2), *m(lx2 - 4, ly2)), fill=(*BLUE, int(190 * a2)), width=max(1, int(1.6 * s)))
 
     aa_overlay(draw, (px0 - 6, py0 - 6, px1 + 8, py1 + 8), _paint_hyperbola)
 
     if step >= 1:
-        label(draw, (px1 - 12, py0 + 20), "RR = 9 需落入此右上高墙", 15, color(CORAL, a1), role="sans_bold", anchor="rt")
+        label(draw, (px1 - 12, py0 + 20), "RR = 9 需落入此右上禁区", 15, color(CORAL, a1), role="sans_bold", anchor="rt")
     if step >= 2:
         ex, ey = _to_xy(cf["e_val"], cf["e_val"])
         label(draw, (ex + 12, ey - 10), "E = 17.49", 16, color(GOLD, a2), role="math_bold", anchor="lb")
-        ex2, ey2 = _to_xy(cf["e_val_mild"], cf["e_val_mild"])
-        label(draw, (ex2 + 12, ey2 - 14), "RR=2 → E=3.41", 15, color(BLUE, a2), role="math_bold", anchor="lb")
+        lx2, ly2 = _to_xy(13.2, 5.4)
+        label(draw, (lx2, ly2), "RR=2 → E=3.41", 15, color(BLUE, a2), role="math_bold", anchor="lm")
 
 
 # ---------------------------------------------------------------------------
@@ -710,10 +754,13 @@ def draw_potential_outcomes(draw, step, elapsed, t):
     # Left: Parallel-Universe Potential Outcomes Table (5 patients)
     tx = 88
     col_xs = [tx + 28, tx + 112, tx + 216, tx + 320, tx + 412]
-    headers = ["患者", "分组 X", "Y(1) 用药", "Y(0) 对照", "τ_i"]
+    headers = ["患者", "分组 X", "Y(1) 用药", "Y(0) 对照", None]
     h_cols = [MUTED, BLUE, MINT, GOLD, VIOLET]
     for cx, ht, hc in zip(col_xs, headers, h_cols):
-        label(draw, (cx, 232), ht, 16, color(hc, a0), role="sans_bold", anchor="mm")
+        if ht is not None:
+            label(draw, (cx, 232), ht, 16, color(hc, a0), role="sans_bold", anchor="mm")
+        else:
+            formula(draw, (cx, 232), "τ_i", 19, hc, anchor="mm", alpha=a0)
     draw.line((tx, 252, tx + 448, 252), fill=FAINT, width=2)
 
     patients = [
@@ -746,36 +793,35 @@ def draw_potential_outcomes(draw, step, elapsed, t):
     if step >= 1:
         label(draw, (tx, 560), "因果推断基本难题：每个体永远只能观测到一半平行宇宙", 16, color(VIOLET, a1), role="sans_bold")
     else:
-        label(draw, (tx, 560), "上帝视角：个体因果效应 τ_i = Y_i(1) − Y_i(0)", 16, color(MUTED, a0), role="sans")
+        formula(draw, (tx, 568), "上帝视角：个体因果效应 τ_i = Y_i(1) - Y_i(0)", 16, MUTED, anchor="lm", alpha=a0)
 
     # Right: Zero-skip decomposition of observed mean difference + Randomization cancellation
-    rx = 576
+    rx = 562
     label(draw, (rx, 224), "观察组差为什么常常骗人？三行恒等分解", 19, MUTED, role="sans")
-    draw.line((rx, 254, 1164, 254), fill=FAINT, width=1)
+    draw.line((rx, 254, 1152, 254), fill=FAINT, width=1)
 
     if step >= 1:
         label(draw, (rx, 272), "现实中我们只能算出用药组与对照组的观察均值差：", 16, color(MUTED, a1), role="sans")
-        formula(draw, (rx, 310), "Δ_obs = E[Y(1) | X=1] − E[Y(0) | X=0]", 22, color(BLUE, a1), anchor="lm")
+        formula(draw, (rx, 310), "Δ_{obs} = E[Y(1) | X=1] − E[Y(0) | X=0]", 21, BLUE, anchor="lm", alpha=a1)
 
     if step >= 2:
         label(draw, (rx, 348), "加一项、减一项反事实 E[Y(0) | X=1]，立刻拆成两块：", 16, color(GOLD, a2), role="sans")
-        formula(draw, (rx, 390), "Δ_obs = E[Y(1) − Y(0) | X=1]", 22, color(MINT, a2), anchor="lm")
+        formula(draw, (rx, 390), "Δ_{obs} = E[Y(1) − Y(0) | X=1]", 21, MINT, anchor="lm", alpha=a2)
         label(draw, (rx + 365, 390), "← 真实效应 ATT", 16, color(MINT, a2), role="sans_bold", anchor="lm")
 
-        formula(draw, (rx + 62, 434), "+ ( E[Y(0) | X=1] − E[Y(0) | X=0] )", 21, color(CORAL, a2), anchor="lm")
-        label(draw, (rx + 468, 434), "← 选择偏误", 16, color(CORAL, a2), role="sans_bold", anchor="lm")
+        formula(draw, (rx + 46, 436), "+ ( E[Y(0) | X=1] − E[Y(0) | X=0] )", 20, CORAL, anchor="lm", alpha=a2)
+        label(draw, (rx + 436, 436), "← 选择偏误" + (" = 0" if step >= 3 else ""), 16, color(MINT if step >= 3 else CORAL, a2), role="sans_bold", anchor="lm")
 
     if step >= 3:
         # Mint diagonal strike-through cancelling selection bias under RCT randomization!
         def _strike_bias(d, m, s):
-            x_s, x_e = rx + 82, rx + 454
+            x_s, x_e = rx + 66, rx + 422
             x_cur = x_s + (x_e - x_s) * a3
-            y_cur = 446 - 24 * a3
-            d.line((*m(x_s, 446), *m(x_cur, y_cur)), fill=(*MINT, int(245 * a3)), width=max(2, int(3.0 * s)))
+            y_cur = 448 - 24 * a3
+            d.line((*m(x_s, 448), *m(x_cur, y_cur)), fill=(*MINT, int(245 * a3)), width=max(2, int(3.0 * s)))
 
-        aa_overlay(draw, (rx + 70, 412, rx + 470, 456), _strike_bias)
-        label(draw, (rx + 470, 456), "= 0 !", 20, color(MINT, a3), role="math_bold", anchor="lm")
+        aa_overlay(draw, (rx + 56, 414, rx + 436, 458), _strike_bias)
 
-        draw.line((rx, 482, 1164, 482), fill=FAINT, width=1)
+        draw.line((rx, 482, 1152, 482), fill=FAINT, width=1)
         label(draw, (rx, 498), "随机对照试验（RCT）的终极魔力：抛硬币保证分组独立于潜在结果", 16, color(MINT, a3), role="sans_bold")
-        formula(draw, (rx, 540), "(Y(1), Y(0)) ⊥ X   ⇒   Δ_obs = E[Y(1) − Y(0)] = ATE", 22, color(GOLD, a3), anchor="lm")
+        formula(draw, (rx, 540), "(Y(1), Y(0)) ⊥ X   ⇒   Δ_{obs} = E[Y(1) − Y(0)] = ATE", 21, GOLD, anchor="lm", alpha=a3)

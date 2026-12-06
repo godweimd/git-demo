@@ -45,10 +45,19 @@ def label(draw, xy, text, size, fill=WHITE, role="sans", anchor="lt"):
     draw.text(xy, text, font=ck.get_font(role, size), fill=fill, anchor=anchor)
 
 
-def formula(draw, xy, expression, size, fill=WHITE, anchor="lm", color_map=None):
-    cmap = COLOR_MAP if color_map is None else color_map
+def formula(draw, xy, expression, size, fill=WHITE, anchor="lm", color_map=None, alpha=1.0):
+    a = ck.clamp(float(alpha), 0.0, 1.0)
+    if a <= 0.01:
+        return None
+    base_cmap = COLOR_MAP if color_map is None else color_map
+    if a < 0.999:
+        eff_fill = color(fill, a)
+        eff_cmap = {k: color(v, a) for k, v in base_cmap.items()}
+    else:
+        eff_fill = fill
+        eff_cmap = base_cmap
     return ck.draw_math_expr(
-        draw, xy, expression, size=size, fill=(*fill, 255), anchor=anchor, color_map=cmap
+        draw, xy, expression, size=size, fill=(*eff_fill, 255), anchor=anchor, color_map=eff_cmap
     )
 
 
@@ -230,13 +239,14 @@ def load_archival_portrait(key, width=172, height=202):
     img = Image.open(paths[key]).convert("RGB")
     w, h = img.size
     if key == "neyman":
-        centering = (0.50, 0.32)
+        img = img.crop((int(w * 0.08), int(h * 0.02), int(w * 0.92), int(h * 0.95)))
+        centering = (0.50, 0.30)
     elif key == "fisher":
         centering = (0.50, 0.28)
     elif key == "pearl":
-        # Judea Pearl speaking in front of graphical-models poster at NIPS 2013
-        img = img.crop((int(w * 0.26), int(h * 0.30), int(w * 0.52), int(h * 0.67)))
-        centering = (0.48, 0.40)
+        # Tightly crop Judea Pearl face & shoulders, excluding poster text at upper-right
+        img = img.crop((int(w * 0.275), int(h * 0.325), int(w * 0.475), int(h * 0.625)))
+        centering = (0.48, 0.42)
     else:
         centering = (0.5, 0.38)
 
@@ -249,8 +259,9 @@ def load_archival_portrait(key, width=172, height=202):
     ny = (yy - height * 0.5) / (height * 0.45)
     rad = np.sqrt(nx * nx + ny * ny)
 
-    vig = np.clip(1.0 - 0.24 * np.clip((rad - 0.48) / 0.52, 0.0, 1.0) ** 1.45, 0.72, 1.0)
-    arr = np.clip((arr ** 1.05) * 0.94 * vig, 0.0, 1.0)
+    vig_strength = 0.42 if key == "pearl" else 0.28
+    vig = np.clip(1.0 - vig_strength * np.clip((rad - 0.44) / 0.56, 0.0, 1.0) ** 1.40, 0.54, 1.0)
+    arr = np.clip((arr ** 1.06) * 0.94 * vig, 0.0, 1.0)
 
     r = np.clip(arr * 238.0 + 10.0, 0, 255)
     g = np.clip(arr * 232.0 + 12.0, 0, 255)

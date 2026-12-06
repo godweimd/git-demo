@@ -75,8 +75,8 @@ def draw_bootstrap_paradox(draw, step, elapsed, t):
         draw.line((rx, 256, 1136, 256), fill=FAINT, width=1)
 
         label(draw, (rx, 276), "样本均值", 18, color(BLUE, a0), role="sans_bold")
-        formula(draw, (rx + 150, 286), r"\mathrm{SE}(\bar{X}) = \frac{\sigma}{\sqrt{n}}", 24, color(WHITE, a0))
-        label(draw, (rx + 360, 276), "有简洁闭合公式", 17, color(MUTED, a0), role="sans")
+        formula(draw, (rx + 124, 286), r"SE(\bar{X}) = \frac{\sigma}{\sqrt{n}}", 23, color(WHITE, a0))
+        label(draw, (rx + 368, 276), "有简洁闭合公式", 17, color(MUTED, a0), role="sans")
 
         if step >= 1:
             a1 = progress(elapsed, 0.55) if step == 1 else 1.0
@@ -155,7 +155,7 @@ def draw_fisher_darwin_perm(draw, step, elapsed, t):
     x_zero = lx0 + (lx1 - lx0) * (75.0 / 155.0)  # range [-75, +80]
     draw.line((lx0, ly1, lx1, ly1), fill=FAINT, width=2)
     draw.line((x_zero, ly0, x_zero, ly1), fill=MUTED, width=2)
-    for val, txt in ((-60, "-60"), (0, "0"), (40, "+40"), (75, "+75")):
+    for val, txt in ((-60, "-60"), (-30, "-30"), (0, "0"), (30, "+30"), (60, "+60")):
         px = lx0 + (lx1 - lx0) * ((val + 75.0) / 155.0)
         draw.line((px, ly1, px, ly1 + 6), fill=FAINT, width=2)
         label(draw, (px, ly1 + 22), txt, 14, MUTED, role="sans", anchor="ms")
@@ -183,7 +183,7 @@ def draw_fisher_darwin_perm(draw, step, elapsed, t):
     label(draw, (lx0, 580), "13 正 2 负（-67, -48）· 实测均差 +20.93", 15, GOLD, role="sans_bold")
 
     # Right: exact 2^15 = 32,768 permutation histogram
-    rx0, ry0, rx1, ry1 = 612, 236, 1054, 444
+    rx0, ry0, rx1, ry1 = 612, 232, 1054, 422
     draw_axis(
         draw,
         (rx0, ry0, rx1, ry1),
@@ -234,16 +234,16 @@ def draw_fisher_darwin_perm(draw, step, elapsed, t):
         label(draw, (rx0, 526), "不假设总体服从正态分布，直接生成精确零分布！", 15, color(MINT, a1), role="sans")
     elif step == 2:
         a2 = progress(elapsed, 0.50)
-        label(draw, (rx0, 494), "极端组合：1,726 / 32,768  →  精确双侧 p = 0.0527", 17, color(CORAL, a2), role="sans_bold")
-        label(draw, (rx0, 524), "对比经典配对 t 检验：t = 2.148（p = 0.0497 擦边过 0.05）", 15, color(MUTED, a2), role="sans")
+        label(draw, (rx0, 496), "极端组合：1,726 / 32,768  →  精确双侧 p = 0.0527", 17, color(CORAL, a2), role="sans_bold")
+        label(draw, (rx0, 528), "对比经典配对 t 检验：t = 2.148（p = 0.0497 擦边过 0.05）", 15, color(MUTED, a2), role="sans")
     elif step >= 3:
         a3 = progress(elapsed, 0.50)
-        label(draw, (rx0, 488), "大样本随机置换 B 次（Phipson & Smyth 2010 加一法）：", 15, color(GOLD, a3), role="sans_bold")
+        label(draw, (rx0, 490), "大样本随机置换 B 次（Phipson & Smyth 2010 加一法）：", 15, color(GOLD, a3), role="sans_bold")
         formula(
             draw,
-            (rx0 + 4, 536),
-            r"p = \frac{1 + \#\{|T^{*(b)}| \ge |T_{\mathrm{obs}}|\}}{B + 1}",
-            23,
+            (rx0 + 4, 540),
+            r"p = \frac{1 + \#\{|T^{*(b)}| \ge |T_{obs}|\}}{B + 1}",
+            22,
             color(WHITE, a3),
         )
 
@@ -317,7 +317,7 @@ def draw_plug_in_ecdf(draw, step, elapsed, t):
     rx = 626
     a0 = progress(elapsed, 0.55) if step == 0 else 1.0
     label(draw, (rx, 218), "1. 经验累积分布函数（每个点权 1/n）", 18, color(BLUE, a0), role="sans_bold")
-    formula(draw, (rx + 8, 268), r"\hat{F}_n(x) = \frac{1}{n}\sum_{i=1}^{n} \mathbf{1}(X_i \le x)", 25, color(WHITE, a0))
+    formula(draw, (rx + 8, 268), r"\hat{F}_n(x) = \frac{1}{n}\sum_{i=1}^{n} I(X_i \le x)", 24, color(WHITE, a0))
 
     if step >= 2:
         a2 = progress(elapsed, 0.55) if step == 2 else 1.0
@@ -330,13 +330,13 @@ def draw_plug_in_ecdf(draw, step, elapsed, t):
 
     if step >= 3:
         a3 = progress(elapsed, 0.55)
-        draw.line((rx, 460, 1126, 460), fill=FAINT, width=1)
+        draw.line((rx, 460, 1110, 460), fill=FAINT, width=1)
         label(draw, (rx, 474), "3. 算法等价：有放回重抽 B 次直算标准误", 18, color(MINT, a3), role="sans_bold")
         formula(
             draw,
             (rx + 8, 534),
-            r"\widehat{\mathrm{SE}}_{\mathrm{boot}} = \sqrt{\frac{1}{B-1}\sum_{b=1}^{B} (\hat{\theta}^{*(b)} - \bar{\theta}^*)^2}",
-            22,
+            r"SE_{boot} = \sqrt{\frac{1}{B-1}\sum_{b=1}^{B} (\hat{\theta}^{*(b)} - \bar{\theta}^*)^2}",
+            20,
             color(WHITE, a3),
         )
 
@@ -428,7 +428,7 @@ def draw_magic_368_proof(draw, step, elapsed, t):
         formula(draw, (rx + 10, 356), r"P(\text{全程未中}) = \left(1 - \frac{1}{n}\right)^n", 26, color(WHITE, a2))
 
         label(draw, (rx, 404), "3. 取自然对数 + 一阶泰勒展开", 18, color(VIOLET, a2), role="sans_bold")
-        formula(draw, (rx + 10, 454), r"n\ln\!\left(1 - \frac{1}{n}\right) = n\left(-\frac{1}{n} - \frac{1}{2n^2} - \cdots\right) \to -1", 20, color(WHITE, a2))
+        formula(draw, (rx + 10, 454), r"n\,\ln\left(1 - \frac{1}{n}\right) = n\left(-\frac{1}{n} - \frac{1}{2n^2} - \cdots\right) \to -1", 20, color(WHITE, a2))
 
     if step >= 3:
         a3 = progress(elapsed, 0.55)
@@ -511,17 +511,18 @@ def draw_percentile_ci(draw, step, elapsed, t):
             )
             if step >= 2:
                 a2 = progress(elapsed, 0.55) if step == 2 else 1.0
-                # Percentile 2.5% & 97.5% lines (Gold)
+                y_line_top = bot_box[1] + 48
+                # Percentile 2.5% & 97.5% lines (Gold), cleanly stopping below upper-right legend
                 for qv in (lo_p, hi_p):
                     qx = lx0 + (lx1 - lx0) * ((qv - 3.5) / 6.0)
-                    d.line((*m(qx, bot_box[1]), *m(qx, bot_box[3])), fill=(*GOLD, int(255 * a2)), width=max(2, int(2.6 * s)))
+                    d.line((*m(qx, y_line_top), *m(qx, bot_box[3])), fill=(*GOLD, int(255 * a2)), width=max(2, int(2.6 * s)))
                 # True median vertical dashed Mint line
                 tx = lx0 + (lx1 - lx0) * ((true_m - 3.5) / 6.0)
-                draw_dashed_line(d, m(tx, bot_box[1]), m(tx, bot_box[3]), (*MINT, int(245 * a2)), width=max(2, int(2.2 * s)), dash=int(7 * s), gap=int(5 * s))
-                # Normal symmetric CI bar near top of bot_box (Coral)
+                draw_dashed_line(d, m(tx, y_line_top), m(tx, bot_box[3]), (*MINT, int(245 * a2)), width=max(2, int(2.2 * s)), dash=int(7 * s), gap=int(5 * s))
+                # Normal symmetric CI bar positioned cleanly below legend band (Coral)
                 nx0 = lx0 + (lx1 - lx0) * ((lo_n - 3.5) / 6.0)
                 nx1 = lx0 + (lx1 - lx0) * ((hi_n - 3.5) / 6.0)
-                ny = bot_box[1] + 18
+                ny = bot_box[1] + 56
                 d.line((*m(nx0, ny), *m(nx1, ny)), fill=(*CORAL, int(235 * a2)), width=max(2, int(3.0 * s)))
                 d.line((*m(nx0, ny - 6), *m(nx0, ny + 6)), fill=(*CORAL, int(235 * a2)), width=max(2, int(2.4 * s)))
                 d.line((*m(nx1, ny - 6), *m(nx1, ny + 6)), fill=(*CORAL, int(235 * a2)), width=max(2, int(2.4 * s)))
@@ -529,21 +530,21 @@ def draw_percentile_ci(draw, step, elapsed, t):
         aa_overlay(draw, (lx0 - 6, 376, lx1 + 6, 556), _paint_bhist)
 
     if step >= 2:
-        label(draw, (lx1, bot_box[1] + 6), "— 正态 (4.42, 7.32) 未盖真值", 14, CORAL, role="sans_bold", anchor="rt")
+        label(draw, (lx1, bot_box[1] + 6), "— 正态 (4.42, 7.32) 未覆盖真值", 14, CORAL, role="sans_bold", anchor="rt")
         label(draw, (lx1, bot_box[1] + 26), "-- 真实中位数 7.39", 14, MINT, role="sans_bold", anchor="rt")
 
     # Right column: Percentile CI formula & BCa upgrade
     rx = 668
     a0 = progress(elapsed, 0.50) if step == 0 else 1.0
     label(draw, (rx, 224), "1. 百分位置信区间（直接切左右 2.5% 尾）", 18, color(GOLD, a0), role="sans_bold")
-    formula(draw, (rx + 8, 276), r"\mathrm{CI}_{95\%} = \big[\hat{\theta}^*_{(0.025)},\; \hat{\theta}^*_{(0.975)}\big]", 25, color(WHITE, a0))
+    formula(draw, (rx + 8, 276), r"CI_{95\%} = [\hat{\theta}^*_{(0.025)},\; \hat{\theta}^*_{(0.975)}]", 25, color(WHITE, a0))
 
     if step >= 2:
         a2 = progress(elapsed, 0.55) if step == 2 else 1.0
         draw.line((rx, 322, 1136, 322), fill=FAINT, width=1)
         label(draw, (rx, 338), "2. 实算对比（真值 = 7.39）", 18, color(MINT, a2), role="sans_bold")
-        label(draw, (rx + 8, 372), "百分位 95% CI：(4.86, 7.93)  ✓ 覆盖真值", 18, color(GOLD, a2), role="sans_bold")
-        label(draw, (rx + 8, 404), "正态对称近似：(4.42, 7.32)  ✗ 右端偏低漏掉真值", 17, color(CORAL, a2), role="sans")
+        label(draw, (rx + 8, 372), "百分位 95% CI：(4.86, 7.93)  [覆盖真值]", 18, color(GOLD, a2), role="sans_bold")
+        label(draw, (rx + 8, 404), "正态对称近似：(4.42, 7.32)  [× 漏掉真值]", 17, color(CORAL, a2), role="sans")
         label(draw, (rx + 8, 434), "优势：天然贴合偏态分布，自动守住非负/概率边界。", 15, color(MUTED, a2), role="sans")
 
     if step >= 3:
@@ -645,7 +646,7 @@ def draw_compare_and_limits(draw, step, elapsed, t):
 
         aa_overlay(draw, (px0 - 6, py0 - 6, px1 + 6, py1 + 6), _paint_fail)
         label(draw, (px0 + 12, py0 + 10), "— 真实最大值分布（平滑逼近 10）", 14, BLUE, role="sans_bold")
-        label(draw, (px0 + 12, py0 + 34), "■ Bootstrap 在 9.701 卡死（64.3% 尖刺！）", 14, CORAL, role="sans_bold")
+        label(draw, (px0 + 12, py0 + 34), "■ Bootstrap 在 9.701 卡死（实测 64.3% 尖刺！）", 14, CORAL, role="sans_bold")
         label(draw, (px0 + 12, py0 + 58), "永远抽不出 > 9.701 的样本值", 14, GOLD, role="sans")
 
         rx = 640
