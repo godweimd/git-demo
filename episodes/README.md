@@ -23,10 +23,14 @@
 | S3E04 | [S3E04_survival_analysis](S3E04_survival_analysis/) | 生存分析：失访的人为什么不能删？ | 已完成 |
 | S3E05 | [S3E05_bootstrap_permutation](S3E05_bootstrap_permutation/) | Bootstrap 与置换检验：用数据自己给自己估误差 | 已完成 |
 | S3E06 | [S3E06_causal_inference_simpson_paradox](S3E06_causal_inference_simpson_paradox/) | 因果推断与辛普森悖论：相关绝非因果 | 已完成 |
-| S4E03 | [S4E03_pca_svd_low_rank](S4E03_pca_svd_low_rank/) | PCA、SVD 与低秩世界的奥秘 | 已完成 |
 | S3E07 | [S3E07_adaptive_trials_bandits](S3E07_adaptive_trials_bandits/) | 自适应临床试验与多臂老虎机（季终集） | 已完成 |
 | S4E01 | [S4E01_high_dimensional_geometry](S4E01_high_dimensional_geometry/) | 高维空间的反直觉几何：维度灾难与奇迹 | 已完成 |
 | S4E02 | [S4E02_james_stein_shrinkage](S4E02_james_stein_shrinkage/) | James-Stein 悖论：三维以上，样本均值不再最优 | 已完成 |
+| S4E03 | [S4E03_pca_svd_low_rank](S4E03_pca_svd_low_rank/) | PCA、SVD 与低秩世界的奥秘 | 已完成 |
+| S4E04 | [S4E04_attention_kernel_regression](S4E04_attention_kernel_regression/) | Attention 的统计真相：1964 年的核回归重生 | 已完成 |
+| S4E05 | [S4E05_contrastive_learning_mutual_info](S4E05_contrastive_learning_mutual_info/) | 对比学习与互信息：让图像、文字和蛋白说同一种语言 | 已完成 |
+| S4E06 | [S4E06_scaling_laws](S4E06_scaling_laws/) | 大模型的 Scaling Laws：算力、数据与幂律 | 已完成 |
+| S4E07 | [S4E07_conformal_prediction](S4E07_conformal_prediction/) | 给 AI 加上“我不知道”：共形预测（Conformal Prediction） | 已完成 |
 
 ## 每集目录的约定
 
@@ -44,7 +48,7 @@ python episodes/S1E02_uniform_lln/render_main.py
 python episodes/S1E04_students_t_distribution/render_main.py --render
 python episodes/S1E05_anova_f_distribution/render_main.py --render
 
-# S1E03 / S1E06 / S2E01–S2E07 / S3E01–S3E07 / S4E01–S4E02：按包方式运行（脚本内用了相对导入）
+# S1E03 / S1E06 / S2E01–S2E07 / S3E01–S3E07 / S4E01–S4E07：按包方式运行（脚本内用了相对导入）
 python -m episodes.S1E03_central_limit_theorem.render_episode
 python -m episodes.S1E06_bias_variance_double_descent.render_episode
 python -m episodes.S2E01_maximum_likelihood.render_episode
@@ -60,10 +64,14 @@ python -m episodes.S3E03_regression_logistic_softmax.render_episode
 python -m episodes.S3E04_survival_analysis.render_episode
 python -m episodes.S3E05_bootstrap_permutation.render_episode
 python -m episodes.S3E06_causal_inference_simpson_paradox.render_episode
-python -m episodes.S4E03_pca_svd_low_rank.render_episode
 python -m episodes.S3E07_adaptive_trials_bandits.render_episode
 python -m episodes.S4E01_high_dimensional_geometry.render_episode
 python -m episodes.S4E02_james_stein_shrinkage.render_episode
+python -m episodes.S4E03_pca_svd_low_rank.render_episode
+python -m episodes.S4E04_attention_kernel_regression.render_episode
+python -m episodes.S4E05_contrastive_learning_mutual_info.render_episode
+python -m episodes.S4E06_scaling_laws.render_episode
+python -m episodes.S4E07_conformal_prediction.render_episode
 ```
 
 ## B 站投稿
@@ -78,13 +86,13 @@ node episodes/bilibili.mjs S1E06 --check-only
 node episodes/bilibili.mjs S1E06
 ```
 
-首次运行时在独立窗口登录 B 站，再运行原命令。窗口沿用本机专用的 Edge 登录配置。上传后在投稿页确认视频上传状态、封面、分区、创作声明和定时发布设置，然后手动提交。
+首次运行时在独立窗口登录 B 站，再运行原命令。窗口沿用本机专用的 Edge 登录配置。上传后在投稿页确认视频上传状态、封面、分区、创作声明和定时发布设置，然后手动提交。提交后运行 `node episodes/bilibili.mjs S1E06 --mark-published` 登记发布记录；已登记的集再次上传需加 `--force`。
 
 脚本使用索引中已完成的集数和 `DESCRIPTION.md` 指定的 MP4，核对 AAC 单音轨、章节开始时间和名称。网页最多接受 10 个标签、2000 字符的简介。长版简介需要精简时，可加一个 `## B 站投稿简介` 小节，在单独一行写「章节时间戳」，脚本会从中文简介带入核对过的章节。若 MP4 未嵌入章节，可在文案的时间戳来源中明确登记 `work/.../chapters.ffmeta`。
 
 ## 抖音投稿
 
-在 Windows 上使用 Node.js 22+、Microsoft Edge（通过根目录 `open_douyin_edge.cmd` 登录专用 `DouyinEdge` 配置）和 `PATH` 中的 `ffmpeg`。
+在 Windows 上使用 Node.js 22+、Microsoft Edge（通过根目录 `open_douyin_edge.cmd` 登录专用 `DouyinEdge` 配置）和 `PATH` 中的 `ffmpeg` / `ffprobe`。
 
 ```powershell
 # 核对本地成片、30 字以内抖音标题、简介与话题
@@ -95,6 +103,17 @@ node episodes/douyin.mjs S3E04
 
 # 单集或多集直接发布（自动生成 4:3 无缝横封面、填标题/简介/5个话题并点击发布）
 node episodes/douyin.mjs S3E04 --publish
+
+# 在网页上手动点了发布后，登记发布记录
+node episodes/douyin.mjs S3E04 --mark-published
 ```
+
+- `--all` 只选索引中标为「已完成」的集；某集未通过检查时会列出原因并继续检查其他集，最后以非零状态退出。
+- 抖音标题上限 30 字。主标题超长时，在该集 `DESCRIPTION.md` 的标题方案中加一行 `- **抖音标题**：…`，不要改脚本。
+- 发布前与 B 站脚本一样核对定稿 MP4（一条视频 + 一条 AAC 音轨）和中文简介章节时间戳。
+
+## 发布记录
+
+两个投稿脚本共用 [publish_common.mjs](publish_common.mjs)，并把已发布的集记在 `episodes/publish_log.json`（平台、集号、时间、标题、成片文件名和大小）。`--publish` 成功后自动登记，手动提交的用 `--mark-published` 登记。已登记的集在 `--publish` / 上传时会被跳过，确需重发时加 `--force`；`--check-only` 会显示每集的发布状态，定稿成片换过时标注「定稿成片已变化」。
 
 新建一集时，在本目录下按 `SxxEyy_英文简名` 新建子目录。脚本里需要仓库根目录时，用 `Path(__file__).resolve().parents[2]`；引用其他集的素材时，写同级目录名，例如 `HERE.parent / "S1E01_law_of_large_numbers" / "assets"`。新建后在上表补一行。

@@ -1,88 +1,27 @@
-import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { basename } from 'node:path';
 import { parseArgs } from 'node:util';
 import { setTimeout as delay } from 'node:timers/promises';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { pathToFileURL } from 'node:url';
+import {
+  chapterLines, connect, loadEpisode, openEdge, pageTab, publishedRecord, recordPublished,
+  section, staleNote, validateRelease, waitFor,
+} from './publish_common.mjs';
 
-const episodes = fileURLToPath(new URL('.', import.meta.url));
+const PLATFORM = 'bilibili';
 const uploadUrl = 'https://member.bilibili.com/platform/upload/video/frame';
 const uploadButton = '.bcc-upload.upload .upload-area';
 const titleField = 'input[placeholder="请输入稿件标题"], input[placeholder="请输入标题"]';
 const descField = '.desc-container .ql-container, textarea[placeholder="请输入简介"]';
 const tagField = '.tag-container input, input[placeholder="添加标签"]';
 
-function chapterLines(text) {
-  return [...text.matchAll(/^(\d{2,}:\d{2}(?::\d{2})?)\s+(.+)$/gm)].map(
-    ([, time, name]) => [time.split(':').reduce((seconds, part) => seconds * 60 + Number(part), 0), name.trim()],
-  );
-}
-
-function readProbe(file) {
-  const probe = spawnSync('ffprobe', ['-v', 'error', '-show_streams', '-show_chapters', '-of', 'json', file],
-    { encoding: 'utf8', windowsHide: true });
-  if (probe.error || probe.status !== 0) {
-    throw new Error('ffprobe 无法读取 ' + file + '。' + (probe.error?.message ?? probe.stderr.trim()));
-  }
-  return JSON.parse(probe.stdout);
-}
-
-function section(markdown, heading) {
-  return markdown.split(/^##\s+/m).slice(1).find(part => heading.test(part.split('\n')[0]))
-    ?.split('\n').slice(1).join('\n').replace(/^---\s*$/gm, '').trim();
-}
-
 export function prepareEpisode(episode) {
-  if (!/^S\d+E\d+$/i.test(episode)) throw new Error('请指定集号，例如 S1E06。');
-  const directory = readdirSync(episodes, { withFileTypes: true }).find(
-    entry => entry.isDirectory() && entry.name.startsWith(episode.toUpperCase() + '_'),
-  )?.name;
-  if (!directory) throw new Error('找不到集号 ' + episode + '。');
-
-  const index = readFileSync(join(episodes, 'README.md'), 'utf8');
-  const row = index.split('\n').find(line => line.startsWith('| ' + episode.toUpperCase() + ' |'));
-  if (row?.split('|')[4]?.trim() !== '已完成') {
-    throw new Error(episode + ' 在各集索引中尚未标记为已完成。');
-  }
-  const root = join(episodes, directory);
-  const source = join(root, 'DESCRIPTION.md');
-  if (!existsSync(source)) throw new Error(episode + ' 缺少 DESCRIPTION.md。');
-  const markdown = readFileSync(source, 'utf8').replace(/\r\n/g, '\n');
-  const title = markdown.match(/^\s*-\s+\*\*主标题\*\*[：:]\s*(.+)$/m)?.[1].trim();
-  const filename = markdown.match(/\*\*对应(?:定稿)?成片\*\*[：:]\s*\x60([^/\\\x60]+\.mp4)\x60/iu)?.[1];
-  const chinese = section(markdown, /中文简介/);
-  const tags = [...(section(markdown, /标签/) ?? '').matchAll(/\x60([^\x60\n]+)\x60/g)]
-    .map(([, tag]) => tag.trim());
-  if (!title || title.length > 80 || !filename || !chinese) {
-    throw new Error('请检查 DESCRIPTION.md 的主标题、对应成片和中文简介。');
-  }
+  const post = loadEpisode(episode);
+  const { code, title, tags, chinese, markdown } = post;
+  if (title.length > 80) throw new Error(code + ' 主标题超过 B 站 80 字上限。');
   if (!tags.length || tags.length > 10 || new Set(tags).size !== tags.length) {
-    throw new Error('请在 DESCRIPTION.md 中准备 1–10 个不重复的 B 站标签。');
+    throw new Error(code + ' 请在 DESCRIPTION.md 中准备 1–10 个不重复的 B 站标签。');
   }
-
-  const video = join(root, filename);
-  const media = readProbe(video);
-  const audio = media.streams.filter(stream => stream.codec_type === 'audio');
-  if (!media.streams.some(stream => stream.codec_type === 'video') ||
-      audio.length !== 1 || audio[0].codec_name !== 'aac') {
-    throw new Error('定稿 MP4 需要包含视频和一条 AAC 音轨。');
-  }
-
-  const listedChapters = chapterLines(chinese);
-  // Only use a sidecar explicitly identified in the episode's release copy.
-  const metadata = markdown.match(/(?:时间戳来源|对应定稿成片)[^\n]*\x60(work\/(?:[\w-]+\/)*chapters\.ffmeta)\x60/u)?.[1];
-  const actual = media.chapters.length ? media.chapters :
-    metadata ? readProbe(join(root, metadata)).chapters : [];
-  if (!actual.length) {
-    throw new Error('定稿 MP4 没有内嵌章节，DESCRIPTION.md 也未指明可用的 chapters.ffmeta。');
-  }
-  const roundSeconds = /时间戳来源[^\n]*向下取整/.test(markdown) ? Math.floor : Math.round;
-  const mismatch = listedChapters.findIndex(([time, name], i) =>
-    time !== roundSeconds(Number(actual[i]?.start_time)) || name !== actual[i]?.tags?.title?.trim());
-  if (listedChapters.length !== actual.length || mismatch !== -1) {
-    const detail = mismatch === -1 ? '' : '，首处差异在第 ' + (mismatch + 1) + ' 章';
-    throw new Error('中文简介章节与定稿不一致' + detail + '。');
-  }
+  const { chapters: listedChapters } = validateRelease(post);
 
   const webCopy = section(markdown, /B\s*站投稿简介/) ?? chinese;
   const timestamps = chinese.split('\n').filter(line => chapterLines(line).length).join('\n');
@@ -91,114 +30,16 @@ export function prepareEpisode(episode) {
       webCopy === chinese ? line : '章节时间戳\n' + timestamps)
     .replace(/^###\s+/gm, '').replace(/\*\*|\x60/g, '').trim();
   if (description.length > 2000) {
-    throw new Error('B 站简介超过 2000 字。请在 DESCRIPTION.md 补充 B 站投稿简介。');
+    throw new Error(code + ' B 站简介超过 2000 字。请在 DESCRIPTION.md 补充 B 站投稿简介。');
   }
   if (JSON.stringify(chapterLines(description)) !== JSON.stringify(listedChapters)) {
-    throw new Error('B 站投稿简介需要包含与定稿一致的章节时间戳。');
+    throw new Error(code + ' B 站投稿简介需要包含与定稿一致的章节时间戳。');
   }
-  return { title, description, tags, video, chapters: actual.length };
-}
-
-async function waitFor(read, seconds, message) {
-  const deadline = Date.now() + seconds * 1000;
-  do {
-    const value = await read();
-    if (value) return value;
-    await delay(250);
-  } while (Date.now() < deadline);
-  throw new Error(message);
-}
-
-async function openPostingPage() {
-  const edge = join(process.env['ProgramFiles(x86)'], 'Microsoft', 'Edge', 'Application', 'msedge.exe');
-  const profile = join(process.env.LOCALAPPDATA, 'Cinekit', 'BilibiliEdge');
-  const portFile = join(profile, 'DevToolsActivePort');
-
-  async function endpoint() {
-    if (!existsSync(portFile)) return;
-    const [port, browserPath] = readFileSync(portFile, 'utf8').trim().split(/\r?\n/);
-    const base = 'http://127.0.0.1:' + port;
-    try {
-      const response = await fetch(base + '/json/version', { signal: AbortSignal.timeout(1000) });
-      const version = await response.json();
-      if (version.webSocketDebuggerUrl?.endsWith(browserPath)) return base;
-    } catch {
-      // A closed Edge process can leave its port file behind.
-    }
-  }
-  let base = await endpoint();
-  if (!base) {
-    if (!existsSync(edge)) throw new Error('在 Windows 的标准安装目录找不到 Microsoft Edge。');
-    const child = spawn(edge, ['--remote-debugging-port=0', '--user-data-dir=' + profile, '--no-first-run', 'about:blank'],
-      { detached: true, stdio: 'ignore' });
-    child.unref();
-    base = await waitFor(endpoint, 15, '无法连接独立 Edge 窗口。');
-  }
-  const response = await fetch(base + '/json/new?' + encodeURIComponent(uploadUrl),
-    { method: 'PUT', signal: AbortSignal.timeout(10000) });
-  if (!response.ok) throw new Error('Edge 无法打开投稿标签页。');
-  return (await response.json()).webSocketDebuggerUrl;
-}
-
-async function connect(url) {
-  const socket = new WebSocket(url);
-  await new Promise((resolve, reject) => {
-    socket.addEventListener('open', resolve, { once: true });
-    socket.addEventListener('error', () => reject(new Error('无法连接 Edge 投稿标签页。')), { once: true });
-  });
-  let nextId = 0;
-  async function send(method, params = {}) {
-    const id = ++nextId;
-    const signal = AbortSignal.timeout(15000);
-    return new Promise((resolve, reject) => {
-      signal.addEventListener('abort', () => reject(new Error('Edge 无响应：' + method)), { once: true });
-      socket.addEventListener('message', function receive(event) {
-        const reply = JSON.parse(event.data);
-        if (reply.id !== id) return;
-        socket.removeEventListener('message', receive);
-        if (reply.error) reject(new Error(reply.error.message));
-        else resolve(reply.result);
-      }, { signal });
-      socket.send(JSON.stringify({ id, method, params }));
-    });
-  }
-  function event(method) {
-    const signal = AbortSignal.timeout(10000);
-    return new Promise((resolve, reject) => {
-      signal.addEventListener('abort', () => reject(new Error('Edge 未打开视频选择框。')), { once: true });
-      socket.addEventListener('message', function receive(message) {
-        const data = JSON.parse(message.data);
-        if (data.method !== method) return;
-        socket.removeEventListener('message', receive);
-        resolve(data.params);
-      }, { signal });
-    });
-  }
-  return { send, event, close: () => socket.close() };
+  return { code, title, description, tags, video: post.video, chapters: listedChapters.length };
 }
 
 export async function stageUpload(post, browser) {
-  const { send } = browser;
-  async function evaluate(fn, ...args) {
-    const { result, exceptionDetails } = await send('Runtime.evaluate', {
-      expression: '(' + fn.toString() + ')(...' + JSON.stringify(args) + ')',
-      returnByValue: true,
-    });
-    if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
-    return result.value;
-  }
-
-  async function key(key, code, windowsVirtualKeyCode) {
-    for (const type of ['keyDown', 'keyUp']) {
-      await send('Input.dispatchKeyEvent', { type, key, code, windowsVirtualKeyCode });
-    }
-  }
-
-  async function click(point) {
-    for (const type of ['mousePressed', 'mouseReleased']) {
-      await send('Input.dispatchMouseEvent', { ...point, type, button: 'left', clickCount: 1 });
-    }
-  }
+  const { send, evaluate, click, key } = browser;
 
   const uploadPage = await waitFor(() => evaluate(selector => {
     if (location.hostname === 'passport.bilibili.com') return 'login';
@@ -231,7 +72,7 @@ export async function stageUpload(post, browser) {
     if (!point) break;
     await send('Page.setInterceptFileChooserDialog', { enabled: true });
     try {
-      const [{ backendNodeId }] = await Promise.all([browser.event('Page.fileChooserOpened'), click(point)]);
+      const [{ backendNodeId }] = await Promise.all([browser.event('Page.fileChooserOpened', 10, 'Edge 未打开视频选择框。'), click(point)]);
       await send('DOM.setFileInputFiles', { backendNodeId, files: [post.video] });
     } finally {
       await send('Page.setInterceptFileChooserDialog', { enabled: false });
@@ -338,16 +179,34 @@ export async function stageUpload(post, browser) {
 async function main() {
   const { positionals, values } = parseArgs({
     allowPositionals: true,
-    options: { 'check-only': { type: 'boolean' } },
+    options: {
+      'check-only': { type: 'boolean', default: false },
+      force: { type: 'boolean', default: false },
+      'mark-published': { type: 'boolean', default: false },
+    },
   });
-  if (positionals.length !== 1) throw new Error('用法：node episodes/bilibili.mjs S1E06 [--check-only]');
+  if (positionals.length !== 1) {
+    throw new Error('用法：node episodes/bilibili.mjs S1E06 [--check-only] [--force] [--mark-published]');
+  }
   const post = prepareEpisode(positionals[0]);
-  console.log(post.title + '｜' + post.chapters + ' 个章节｜' + post.tags.length + ' 个标签｜简介 ' + post.description.length + ' 字符');
+  const record = publishedRecord(PLATFORM, post.code);
+  const status = record ? '已发布 ' + record.publishedAt.slice(0, 10) + staleNote(record, post) : '未发布';
+  console.log(post.code + '｜' + status + '｜' + post.title + '｜' + post.chapters + ' 个章节｜' +
+    post.tags.length + ' 个标签｜简介 ' + post.description.length + ' 字符');
   if (values['check-only']) return;
+  if (values['mark-published']) {
+    recordPublished(PLATFORM, post, { by: 'manual' });
+    console.log(post.code + ' 已登记为 B 站已发布。');
+    return;
+  }
+  if (record && !values.force) {
+    throw new Error(post.code + ' 在发布记录中已投过 B 站。如确需重新投稿，加 --force。');
+  }
 
-  const browser = await connect(await openPostingPage());
+  const browser = await connect(await pageTab(await openEdge('BilibiliEdge'), uploadUrl));
   try {
     await stageUpload(post, browser);
+    console.log('在 Edge 提交投稿后，运行 node episodes/bilibili.mjs ' + post.code + ' --mark-published 登记发布记录。');
   } finally {
     browser.close();
   }
@@ -359,4 +218,3 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     process.exitCode = 1;
   });
 }
-
