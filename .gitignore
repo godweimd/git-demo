@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# 渲染输出与中间产物（音频、分片、审片包等，均可由脚本重新生成）
+out/
+episodes/*/work/
+
+# 成片与大体积媒体（单独备份，不进 git）
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.wav
+*.m4a
+*.mp3
+
+# 编辑器与系统文件
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+.DS_Store

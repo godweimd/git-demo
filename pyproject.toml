@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cinekit"
+version = "0.3.0"
+description = "Pure-Python cinematic science visualization, math typesetting, acoustic soundtrack, and zero-IPC sharded video engine."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+    "pillow>=10.0",
+]
+
+[project.optional-dependencies]
+tts = [
+    "edge-tts>=6.1",
+]
+
+[tool.setuptools.packages.find]
+include = ["cinekit*"]

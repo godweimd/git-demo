@@ -1,0 +1,26 @@
+{
+  "gibbs.jpg": {
+    "title": "File:Josiah_Willard_Gibbs_-from_MMS-.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/c/c7/Josiah_Willard_Gibbs_-from_MMS-.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "bytes": 1032344,
+    "license": "Public domain",
+    "artist": "Unknown.  Uploaded by Serge Lachinov (обработка для wiki)",
+    "date": "before 1903<div style=\"display: none;\">date QS:P,+1903-00-00T00:00:00Z/7,P1326,+1903-00-00T00:00:00Z/9</div>.  Uploaded in 2009"
+  },
+  "shannon.jpg": {
+    "title": "File:Claude_Shannon_1958_MIT_portrait_cropped.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/2/2a/Claude_Shannon_1958_MIT_portrait_cropped.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "bytes": 245466,
+    "license": "Public domain",
+    "artist": "MIT Photo Service, digitized by the MIT Museum",
+    "date": "1958-09"
+  },
+  "kullback.jpg": {
+    "title": "File:Solomon-kullback.jpg",
+    "url": "https://upload.wikimedia.org/wikipedia/commons/e/ed/Solomon-kullback.jpg?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=original",
+    "bytes": 11993,
+    "license": "Public domain",
+    "artist": "",
+    "date": ""
+  }
+}
