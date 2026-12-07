@@ -83,20 +83,51 @@ async def _generate_async(
     manifest_segs: List[Dict[str, Any]] = []
     cursor = opening_silence
 
+    manifest_path = work_dir / "audio_manifest.json"
+    existing_by_id: Dict[str, Dict[str, Any]] = {}
+    if manifest_path.is_file():
+        try:
+            prev = json.loads(manifest_path.read_text(encoding="utf-8"))
+            if (prev.get("voice"), prev.get("rate")) == (voice, rate):
+                for seg_prev in prev.get("segments", []):
+                    if seg_prev.get("file") and Path(seg_prev["file"]).is_file():
+                        existing_by_id[seg_prev["text"]] = seg_prev
+        except Exception:
+            pass
+
     for idx, seg in enumerate(segments):
         seg_id = seg.get("id", f"s{idx + 1:02d}")
         raw_path = raw_dir / f"{seg_id}.mp3"
         wav_path = wav_dir / f"{seg_id}.wav"
 
-        comm = edge_tts.Communicate(seg["text"], voice=seg.get("voice", voice), rate=seg.get("rate", rate))
-        buf = bytearray()
-        async for chunk in comm.stream():
-            if chunk["type"] == "audio":
-                buf.extend(chunk["data"])
-        raw_path.write_bytes(bytes(buf))
-        master_voice_file(raw_path, wav_path)
+        reused = existing_by_id.get(seg["text"])
+        if reused and Path(reused["file"]).is_file():
+            wav_path = Path(reused["file"])
+            dur = float(reused["duration"])
+        else:
+            last_err: Optional[Exception] = None
+            for attempt in range(1, 6):
+                try:
+                    comm = edge_tts.Communicate(seg["text"], voice=seg.get("voice", voice), rate=seg.get("rate", rate))
+                    buf = bytearray()
+                    async for chunk in comm.stream():
+                        if chunk["type"] == "audio":
+                            buf.extend(chunk["data"])
+                    if not buf:
+                        raise RuntimeError(f"Empty TTS audio buffer for {seg_id}")
+                    raw_path.write_bytes(bytes(buf))
+                    master_voice_file(raw_path, wav_path)
+                    last_err = None
+                    break
+                except Exception as exc:
+                    last_err = exc
+                    wait_s = min(12.0, 1.5 * (2 ** (attempt - 1)))
+                    await asyncio.sleep(wait_s)
+            if last_err is not None:
+                raise last_err
+            dur = probe_duration(wav_path)
+            await asyncio.sleep(0.18)
 
-        dur = probe_duration(wav_path)
         pause = float(seg.get("pause_after", default_pause))
         item = dict(seg)
         item["id"] = seg_id
@@ -108,13 +139,21 @@ async def _generate_async(
         cursor += dur + pause
         manifest_segs.append(item)
 
+        # Checkpoint partial manifest so transient network errors resume seamlessly
+        partial = {
+            "voice": voice,
+            "rate": rate,
+            "total_duration": round(cursor, 3),
+            "segments": manifest_segs,
+        }
+        manifest_path.write_text(json.dumps(partial, ensure_ascii=False, indent=2), encoding="utf-8")
+
     timeline = {
         "voice": voice,
         "rate": rate,
         "total_duration": round(cursor, 3),
         "segments": manifest_segs,
     }
-    manifest_path = work_dir / "audio_manifest.json"
     manifest_path.write_text(json.dumps(timeline, ensure_ascii=False, indent=2), encoding="utf-8")
     return timeline
 

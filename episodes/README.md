@@ -31,6 +31,14 @@
 | S4E05 | [S4E05_contrastive_learning_mutual_info](S4E05_contrastive_learning_mutual_info/) | 对比学习与互信息：让图像、文字和蛋白说同一种语言 | 已完成 |
 | S4E06 | [S4E06_scaling_laws](S4E06_scaling_laws/) | 大模型的 Scaling Laws：算力、数据与幂律 | 已完成 |
 | S4E07 | [S4E07_conformal_prediction](S4E07_conformal_prediction/) | 给 AI 加上“我不知道”：共形预测（Conformal Prediction） | 已完成 |
+| S5E01 | [S5E01_sampling_distributions](S5E01_sampling_distributions/) | 反复取样，为什么每次算出的均值都不一样？（抽样分布与统计量） | 已完成 |
+| S5E02 | [S5E02_point_estimation](S5E02_point_estimation/) | 同一批数据，为什么能估出不同的答案？点估计与估计量评价 | 已完成 |
+| S5E03 | [S5E03_confidence_intervals](S5E03_confidence_intervals/) | 95% 置信区间的 95% 从哪来？正态均值与总体率区间估计 | 已完成 |
+| S5E04 | [S5E04_parametric_hypothesis_testing](S5E04_parametric_hypothesis_testing/) | 试验组变了，怎么判断它和对照组有差异？ | 已完成 |
+| S5E07 | [S5E07_correlation_regression](S5E07_correlation_regression/) | 相关有多强，回归线又能预测多准？（相关分析与回归分析） | 已完成 |
+| S5E08 | [S5E08_experimental_design](S5E08_experimental_design/) | 三个因素有八种搭配，做四种能看出什么？（试验设计与正交表） | 已完成 |
+| S5E06 | [S5E06_anova_multiple_comparisons](S5E06_anova_multiple_comparisons/) | 总体 F 显著以后，哪几组有差异？方差分析与多重比较 | 已完成 |
+| S5E05 | [S5E05_nonparametric_tests](S5E05_nonparametric_tests/) | 数频数、排个名，分别能检验什么？非参数假设检验 | 已完成 |
 
 ## 每集目录的约定
 
@@ -72,6 +80,13 @@ python -m episodes.S4E04_attention_kernel_regression.render_episode
 python -m episodes.S4E05_contrastive_learning_mutual_info.render_episode
 python -m episodes.S4E06_scaling_laws.render_episode
 python -m episodes.S4E07_conformal_prediction.render_episode
+python -m episodes.S5E01_sampling_distributions.render_episode
+python -m episodes.S5E02_point_estimation.render_episode
+python -m episodes.S5E03_confidence_intervals.render_episode
+python -m episodes.S5E07_correlation_regression.render_episode
+python -m episodes.S5E08_experimental_design.render_episode
+python -m episodes.S5E06_anova_multiple_comparisons.render_episode
+python -m episodes.S5E05_nonparametric_tests.render_episode
 ```
 
 ## B 站投稿
@@ -79,14 +94,17 @@ python -m episodes.S4E07_conformal_prediction.render_episode
 在 Windows 上使用 Node.js 22+、Microsoft Edge 和 `PATH` 中的 `ffprobe`。在仓库根目录指定集号运行。
 
 ```powershell
-# 先核对本地成片和文案
-node episodes/bilibili.mjs S1E06 --check-only
+# 先核对本地成片和文案（支持单集或 --all）
+node episodes/bilibili.mjs --all --check-only
 
-# 在独立的 Edge 窗口上传视频并填表
-node episodes/bilibili.mjs S1E06
+# 在独立的 Edge 窗口上传视频、封面并填表（停留在投稿页手动提交）
+node episodes/bilibili.mjs S5E01
+
+# 单集或多集直接投稿（自动上传封面、选「知识」分区、创作声明选「内容无需标注」并点击立即投稿）
+node episodes/bilibili.mjs --all --publish
 ```
 
-首次运行时在独立窗口登录 B 站，再运行原命令。窗口沿用本机专用的 Edge 登录配置。上传后在投稿页确认视频上传状态、封面、分区、创作声明和定时发布设置，然后手动提交。提交后运行 `node episodes/bilibili.mjs S1E06 --mark-published` 登记发布记录；已登记的集再次上传需加 `--force`。
+首次运行时在独立窗口登录 B 站，再运行原命令。窗口沿用本机专用的 Edge 登录配置。未加 `--publish` 时停留在投稿页供人工复核，手动提交后运行 `node episodes/bilibili.mjs S5E01 --mark-published` 登记发布记录；加 `--publish` 投稿成功后自动登记，已登记的集再次上传需加 `--force`。
 
 脚本使用索引中已完成的集数和 `DESCRIPTION.md` 指定的 MP4，核对 AAC 单音轨、章节开始时间和名称。网页最多接受 10 个标签、2000 字符的简介。长版简介需要精简时，可加一个 `## B 站投稿简介` 小节，在单独一行写「章节时间戳」，脚本会从中文简介带入核对过的章节。若 MP4 未嵌入章节，可在文案的时间戳来源中明确登记 `work/.../chapters.ffmeta`。
 

@@ -189,6 +189,7 @@ export async function publishEpisode(post, browser, { autoPublish = false } = {}
   const { root: coverDocument } = await send('DOM.getDocument');
   const { nodeId: coverNode } = await send('DOM.querySelector', { nodeId: coverDocument.nodeId, selector: coverInput });
   await send('DOM.setFileInputFiles', { nodeId: coverNode, files: [post.cover] });
+  await delay(1500);
   await waitFor(() => evaluate(sel => {
     const button = [...document.querySelectorAll(`${sel} button`)]
       .find(el => !el.disabled && el.innerText.trim() === '完成');
@@ -197,6 +198,12 @@ export async function publishEpisode(post, browser, { autoPublish = false } = {}
     return true;
   }, coverDialog), 15, `[${post.code}] 无法确认横封面。`);
   await waitFor(() => evaluate(sel => {
+    const skipVertical = [...document.querySelectorAll(`${sel} button`)]
+      .find(el => !el.disabled && el.offsetParent && el.innerText.trim() === '暂不设置');
+    if (skipVertical) {
+      skipVertical.click();
+      return false;
+    }
     const horizontal = [...document.querySelectorAll('[class*="coverControl"]')]
       .find(el => el.innerText.includes('横封面4:3'));
     return !document.querySelector(sel) && horizontal.querySelector('img')?.naturalWidth > 0;
